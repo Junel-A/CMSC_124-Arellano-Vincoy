@@ -1,5 +1,5 @@
 {
-  "ext": ".mylang",
+  "ext": ".sky",
   "flag": "--tokenize",
   "mode": "sidecar"
 }
