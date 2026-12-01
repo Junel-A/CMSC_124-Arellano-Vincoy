@@ -1,0 +1,7 @@
+Token(type=LEFT_BRACE, lexeme={, literal=null, line=1)
+Token(type=RIGHT_BRACE, lexeme=}, literal=null, line=1)
+Token(type=COMMA, lexeme=,, literal=null, line=1)
+Token(type=DOT, lexeme=., literal=null, line=1)
+Token(type=SEMICOLON, lexeme=;, literal=null, line=1)
+Token(type=SLASH, lexeme=/, literal=null, line=1)
+Token(type=EOF, lexeme=, literal=null, line=1)

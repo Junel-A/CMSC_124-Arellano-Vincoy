@@ -5,13 +5,18 @@ import "fmt"
 // TokenType is the category of a token
 type TokenType string
 
-// every kind of token our scanner can make
 const (
 	LEFT_PAREN  TokenType = "LEFT_PAREN"
 	RIGHT_PAREN TokenType = "RIGHT_PAREN"
+	LEFT_BRACE  TokenType = "LEFT_BRACE"
+	RIGHT_BRACE TokenType = "RIGHT_BRACE"
+	COMMA       TokenType = "COMMA"
+	DOT         TokenType = "DOT"
+	SEMICOLON   TokenType = "SEMICOLON"
 	PLUS        TokenType = "PLUS"
 	MINUS       TokenType = "MINUS"
 	STAR        TokenType = "STAR"
+	SLASH       TokenType = "SLASH"
 	EOF         TokenType = "EOF"
 )
 

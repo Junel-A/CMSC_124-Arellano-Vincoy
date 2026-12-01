@@ -33,6 +33,18 @@ func (s *Scanner) scanToken() {
 		s.addToken(LEFT_PAREN)
 	case ')':
 		s.addToken(RIGHT_PAREN)
+	case '{':
+		s.addToken(LEFT_BRACE)
+	case '}':
+		s.addToken(RIGHT_BRACE)
+	case ',':
+		s.addToken(COMMA)
+	case '.':
+		s.addToken(DOT)
+	case ';':
+		s.addToken(SEMICOLON)
+	case '/':
+		s.addToken(SLASH)
 	case '+':
 		s.addToken(PLUS)
 	case '-':
