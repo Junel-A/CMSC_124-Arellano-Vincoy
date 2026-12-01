@@ -9,8 +9,20 @@ func main() {
 	// check for the tokenize flag from the test harness
 	if len(os.Args) > 1 && os.Args[1] == "--tokenize" {
 
-		// dummy string to test single-character tokens for week 1
-		source := "(+*-)"
+		// we need a file path after the flag
+		if len(os.Args) < 3 {
+			fmt.Fprintln(os.Stderr, "Usage: ./run --tokenize <file>")
+			os.Exit(1)
+		}
+
+		// read the whole file so we can scan its contents
+		content, err := os.ReadFile(os.Args[2])
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "Could not read file:", err)
+			os.Exit(1)
+		}
+
+		source := string(content)
 		line := 1
 
 		// manual scan loop using current index
