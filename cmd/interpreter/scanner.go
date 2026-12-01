@@ -1,5 +1,7 @@
 package main
 
+import "strconv"
+
 // Scanner keeps track of where we are in the source code
 type Scanner struct {
 	source  string
@@ -28,7 +30,9 @@ func (s *Scanner) ScanTokens() []Token {
 
 // scanToken reads a character and decides what token it is
 func (s *Scanner) scanToken() {
-	switch s.advance() {
+	c := s.advance()
+
+	switch c {
 	case '(':
 		s.addToken(LEFT_PAREN)
 	case ')':
@@ -80,6 +84,10 @@ func (s *Scanner) scanToken() {
 	case '\n':
 		// count each new line so tokens report the right location
 		s.line++
+	default:
+		if isDigit(c) {
+			s.number()
+		}
 	}
 }
 
@@ -88,6 +96,48 @@ func (s *Scanner) advance() byte {
 	c := s.source[s.current]
 	s.current++
 	return c
+}
+
+// number reads a whole number or a decimal
+func (s *Scanner) number() {
+	for isDigit(s.peek()) {
+		s.advance()
+	}
+
+	// a dot belongs to the number only when a digit comes after it
+	if s.peek() == '.' && isDigit(s.peekNext()) {
+		s.advance()
+
+		for isDigit(s.peek()) {
+			s.advance()
+		}
+	}
+
+	// the text has only digits and maybe a dot so it is safe to convert
+	value, _ := strconv.ParseFloat(s.source[s.start:s.current], 64)
+	s.addLiteral(NUMBER, value)
+}
+
+// peek looks at the next character without taking it
+func (s *Scanner) peek() byte {
+	if s.isAtEnd() {
+		return 0
+	}
+
+	return s.source[s.current]
+}
+
+// peekNext looks one character past peek
+func (s *Scanner) peekNext() byte {
+	if s.current+1 >= len(s.source) {
+		return 0
+	}
+
+	return s.source[s.current+1]
+}
+
+func isDigit(c byte) bool {
+	return c >= '0' && c <= '9'
 }
 
 // match takes the next character only if it is the one we expect
@@ -104,8 +154,13 @@ func (s *Scanner) isAtEnd() bool {
 	return s.current >= len(s.source)
 }
 
-// addToken saves the text from start up to current as a token
+// addToken saves a token that has no literal value
 func (s *Scanner) addToken(tokenType TokenType) {
+	s.addLiteral(tokenType, nil)
+}
+
+// addLiteral saves the text from start up to current along with its value
+func (s *Scanner) addLiteral(tokenType TokenType, literal any) {
 	text := s.source[s.start:s.current]
-	s.tokens = append(s.tokens, Token{Type: tokenType, Lexeme: text, Line: s.line})
+	s.tokens = append(s.tokens, Token{Type: tokenType, Lexeme: text, Literal: literal, Line: s.line})
 }

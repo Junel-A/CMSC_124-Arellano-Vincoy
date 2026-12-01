@@ -1,10 +1,14 @@
 package main
 
-import "fmt"
+import (
+	"fmt"
+	"strconv"
+)
 
 // TokenType is the category of a token
 type TokenType string
 
+// every kind of token our scanner can make
 const (
 	LEFT_PAREN    TokenType = "LEFT_PAREN"
 	RIGHT_PAREN   TokenType = "RIGHT_PAREN"
@@ -25,6 +29,7 @@ const (
 	LESS_EQUAL    TokenType = "LESS_EQUAL"
 	GREATER       TokenType = "GREATER"
 	GREATER_EQUAL TokenType = "GREATER_EQUAL"
+	NUMBER        TokenType = "NUMBER"
 	EOF           TokenType = "EOF"
 )
 
@@ -38,11 +43,14 @@ type Token struct {
 
 // String controls how a token looks when printed
 func (t Token) String() string {
-	literal := t.Literal
-	if literal == nil {
-		literal = "null"
+	literal := "null"
+
+	switch value := t.Literal.(type) {
+	case float64:
+		// print the plain number so large values stay readable
+		literal = strconv.FormatFloat(value, 'f', -1, 64)
 	}
 
-	return fmt.Sprintf("Token(type=%s, lexeme=%s, literal=%v, line=%d)",
+	return fmt.Sprintf("Token(type=%s, lexeme=%s, literal=%s, line=%d)",
 		t.Type, t.Lexeme, literal, t.Line)
 }
