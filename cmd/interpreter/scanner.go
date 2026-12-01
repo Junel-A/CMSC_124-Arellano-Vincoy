@@ -39,6 +39,11 @@ func (s *Scanner) scanToken() {
 		s.addToken(MINUS)
 	case '*':
 		s.addToken(STAR)
+	case ' ', '\r', '\t':
+		// spaces only separate tokens so we skip them
+	case '\n':
+		// count each new line so tokens report the right location
+		s.line++
 	}
 }
 
