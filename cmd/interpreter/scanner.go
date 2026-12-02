@@ -1,6 +1,9 @@
 package main
 
-import "strconv"
+import (
+	"strconv"
+	"strings"
+)
 
 // Scanner keeps track of where we are in the source code
 type Scanner struct {
@@ -91,6 +94,8 @@ func (s *Scanner) scanToken() {
 	case '\n':
 		// count each new line so tokens report the right location
 		s.line++
+	case '"':
+		s.str()
 	default:
 		if isDigit(c) {
 			s.number()
@@ -190,4 +195,47 @@ func (s *Scanner) identifier() {
 
 func isAlpha(c byte) bool {
 	return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '_'
+}
+
+// str reads a string
+func (s *Scanner) str() {
+	// value collects the real characters of the string one by one
+	var value strings.Builder
+
+	for !s.isAtEnd() && s.peek() != '"' && s.peek() != '\n' {
+		c := s.advance()
+
+		if c != '\\' {
+			value.WriteByte(c)
+			continue
+		}
+
+		// a backslash starts an escape sequence
+		if s.isAtEnd() || s.peek() == '\n' {
+			break
+		}
+
+		// read the character after the backslash and translate it
+		escaped := s.advance()
+		switch escaped {
+		case 'n':
+			value.WriteByte('\n')
+		case 't':
+			value.WriteByte('\t')
+		case '"':
+			value.WriteByte('"')
+		case '\\':
+			value.WriteByte('\\')
+		default:
+			// unsupported escape
+		}
+	}
+
+	// no closing quote found so the string is unterminated and makes no token
+	if s.isAtEnd() || s.peek() == '\n' {
+		return
+	}
+
+	s.advance()
+	s.addLiteral(STRING, value.String())
 }
