@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bufio"
 	"fmt"
 	"os"
 )
@@ -16,8 +17,36 @@ func main() {
 		return
 	}
 
+	// no arguments means the user wants to type code line by line
+	if len(os.Args) == 1 {
+		runRepl()
+		return
+	}
+
 	// keeps the setup test passing for now
 	fmt.Println("Lab 0 Complete")
+}
+
+// runRepl reads one line at a time and prints its tokens
+func runRepl() {
+	reader := bufio.NewScanner(os.Stdin)
+
+	for {
+		fmt.Print("> ")
+
+		// stop when the input ends, like pressing Ctrl+D
+		if !reader.Scan() {
+			fmt.Println()
+			return
+		}
+
+		// every line is scanned fresh so a bad line cannot affect the next one
+		scanner := NewScanner(reader.Text())
+
+		for _, token := range scanner.ScanTokens() {
+			fmt.Println(token)
+		}
+	}
 }
 
 func tokenizeFile(path string) {
