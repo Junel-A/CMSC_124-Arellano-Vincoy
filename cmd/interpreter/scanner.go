@@ -94,6 +94,8 @@ func (s *Scanner) scanToken() {
 	default:
 		if isDigit(c) {
 			s.number()
+		} else if isAlpha(c) {
+			s.identifier()
 		}
 	}
 }
@@ -170,4 +172,22 @@ func (s *Scanner) addToken(tokenType TokenType) {
 func (s *Scanner) addLiteral(tokenType TokenType, literal any) {
 	text := s.source[s.start:s.current]
 	s.tokens = append(s.tokens, Token{Type: tokenType, Lexeme: text, Literal: literal, Line: s.line})
+}
+
+// identifier reads the whole word first, then checks if it is a keyword
+func (s *Scanner) identifier() {
+	for isAlpha(s.peek()) || isDigit(s.peek()) {
+		s.advance()
+	}
+
+	text := s.source[s.start:s.current]
+	tokenType, isKeyword := keywords[text]
+	if !isKeyword {
+		tokenType = IDENTIFIER
+	}
+	s.addToken(tokenType)
+}
+
+func isAlpha(c byte) bool {
+	return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '_'
 }
