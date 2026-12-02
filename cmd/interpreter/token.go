@@ -30,8 +30,29 @@ const (
 	GREATER       TokenType = "GREATER"
 	GREATER_EQUAL TokenType = "GREATER_EQUAL"
 	NUMBER        TokenType = "NUMBER"
+	IDENTIFIER    TokenType = "IDENTIFIER"
+	STRING        TokenType = "STRING"
+	VAR           TokenType = "VAR"
+	PRINT         TokenType = "PRINT"
+	IF            TokenType = "IF"
+	ELSE          TokenType = "ELSE"
+	WHILE         TokenType = "WHILE"
+	TRUE          TokenType = "TRUE"
+	FALSE         TokenType = "FALSE"
+	NIL           TokenType = "NIL"
 	EOF           TokenType = "EOF"
 )
+
+// reserved words
+var keywords = map[string]TokenType{
+	"var":   VAR,
+	"print": PRINT,
+	"if":    IF,
+	"else":  ELSE,
+	"while": WHILE,
+	"true":  TRUE,
+	"false": NIL,
+}
 
 // Token holds the details of one piece of source code
 type Token struct {
