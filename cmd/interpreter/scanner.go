@@ -1,17 +1,20 @@
 package main
 
 import (
+	"fmt"
+	"os"
 	"strconv"
 	"strings"
 )
 
 // Scanner keeps track of where we are in the source code
 type Scanner struct {
-	source  string
-	tokens  []Token
-	start   int // where the current lexeme begins
-	current int // the next character to read
-	line    int
+	source   string
+	tokens   []Token
+	start    int // where the current lexeme begins
+	current  int // the next character to read
+	line     int
+	HadError bool // true if any lexical error was found
 }
 
 // NewScanner prepares a scanner that starts at the first line
@@ -101,6 +104,8 @@ func (s *Scanner) scanToken() {
 			s.number()
 		} else if isAlpha(c) {
 			s.identifier()
+		} else {
+			s.reportError(s.line, fmt.Sprintf("Unexpected character '%c'.", c))
 		}
 	}
 }
@@ -179,6 +184,12 @@ func (s *Scanner) addLiteral(tokenType TokenType, literal any) {
 	s.tokens = append(s.tokens, Token{Type: tokenType, Lexeme: text, Literal: literal, Line: s.line})
 }
 
+// reportError prints a diagnostic to stderr and remembers that the scan failed
+func (s *Scanner) reportError(line int, message string) {
+	fmt.Fprintf(os.Stderr, "[line %d] Error: %s\n", line, message)
+	s.HadError = true
+}
+
 // identifier reads the whole word first, then checks if it is a keyword
 func (s *Scanner) identifier() {
 	for isAlpha(s.peek()) || isDigit(s.peek()) {
@@ -227,12 +238,13 @@ func (s *Scanner) str() {
 		case '\\':
 			value.WriteByte('\\')
 		default:
-			// unsupported escape
+			s.reportError(s.line, fmt.Sprintf("Invalid escape sequence '\\%c'.", c))
 		}
 	}
 
 	// no closing quote found so the string is unterminated and makes no token
 	if s.isAtEnd() || s.peek() == '\n' {
+		s.reportError(s.line, "Unterminated string.")
 		return
 	}
 

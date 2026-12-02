@@ -42,8 +42,14 @@ func runRepl() {
 
 		// every line is scanned fresh so a bad line cannot affect the next one
 		scanner := NewScanner(reader.Text())
+		tokens := scanner.ScanTokens()
 
-		for _, token := range scanner.ScanTokens() {
+		// the error is already on stderr
+		if scanner.HadError {
+			continue
+		}
+
+		for _, token := range tokens {
 			fmt.Println(token)
 		}
 	}
@@ -57,8 +63,14 @@ func tokenizeFile(path string) {
 	}
 
 	scanner := NewScanner(string(content))
+	tokens := scanner.ScanTokens()
 
-	for _, token := range scanner.ScanTokens() {
+	// a rejected file prints nothing on stdout
+	if scanner.HadError {
+		os.Exit(65)
+	}
+
+	for _, token := range tokens {
 		fmt.Println(token)
 	}
 }
