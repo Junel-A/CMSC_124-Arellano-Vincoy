@@ -40,18 +40,29 @@ const (
 	TRUE          TokenType = "TRUE"
 	FALSE         TokenType = "FALSE"
 	NIL           TokenType = "NIL"
+	FOR           TokenType = "FOR"
+	FUN           TokenType = "FUN"
+	RETURN        TokenType = "RETURN"
+	AND           TokenType = "AND"
+	OR            TokenType = "OR"
 	EOF           TokenType = "EOF"
 )
 
 // reserved words
 var keywords = map[string]TokenType{
-	"var":   VAR,
-	"print": PRINT,
-	"if":    IF,
-	"else":  ELSE,
-	"while": WHILE,
-	"true":  TRUE,
-	"false": NIL,
+	"karga":   VAR,
+	"singgit": PRINT,
+	"kon":     IF,
+	"kundi":   ELSE,
+	"libot":   WHILE,
+	"biyahe":  FOR,
+	"ruta":    FUN,
+	"lugar":   RETURN,
+	"huo":     TRUE,
+	"indi":    FALSE,
+	"bakante": NIL,
+	"kag":     AND,
+	"ukon":    OR,
 }
 
 // Token holds the details of one piece of source code
@@ -70,6 +81,8 @@ func (t Token) String() string {
 	case float64:
 		// print the plain number so large values stay readable
 		literal = strconv.FormatFloat(value, 'f', -1, 64)
+	case string:
+		literal = value
 	}
 
 	return fmt.Sprintf("Token(type=%s, lexeme=%s, literal=%s, line=%d)",
