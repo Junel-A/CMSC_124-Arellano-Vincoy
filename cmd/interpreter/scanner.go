@@ -48,7 +48,14 @@ func (s *Scanner) scanToken() {
 	case ';':
 		s.addToken(SEMICOLON)
 	case '/':
-		s.addToken(SLASH)
+		if s.match('/') {
+			// a comment runs to the end of the line, we stop before the newline so it still gets counted
+			for s.peek() != '\n' && !s.isAtEnd() {
+				s.advance()
+			}
+		} else {
+			s.addToken(SLASH)
+		}
 	case '+':
 		s.addToken(PLUS)
 	case '-':

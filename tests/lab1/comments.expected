@@ -1,0 +1,5 @@
+Token(type=NUMBER, lexeme=4, literal=4, line=1)
+Token(type=SLASH, lexeme=/, literal=null, line=1)
+Token(type=NUMBER, lexeme=2, literal=2, line=1)
+Token(type=LEFT_PAREN, lexeme=(, literal=null, line=3)
+Token(type=EOF, lexeme=, literal=null, line=3)
