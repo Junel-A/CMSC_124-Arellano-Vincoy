@@ -17,6 +17,16 @@ func main() {
 		return
 	}
 
+	// the parse flag shows the tree of every expression in a file
+	if len(os.Args) > 1 && os.Args[1] == "--parse" {
+		if len(os.Args) < 3 {
+			fmt.Fprintln(os.Stderr, "Usage: ./run --parse <file>")
+			os.Exit(1)
+		}
+		parseFile(os.Args[2])
+		return
+	}
+
 	// no arguments means the user wants to type code line by line
 	if len(os.Args) == 1 {
 		runRepl()
