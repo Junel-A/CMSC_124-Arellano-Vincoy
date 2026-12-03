@@ -187,3 +187,49 @@ func (p *Parser) primary() Expr {
 	p.reportError(p.peek(), "Expect expression.")
 	panic(parseError{})
 }
+
+// Parse reads the whole file and returns one Program tree.
+// Every expression must end with a semicolon.
+func (p *Parser) Parse() Program {
+	var expressions []Expr
+
+	for !p.atEnd() {
+		expr, ok := p.expressionStatement()
+		if ok {
+			expressions = append(expressions, expr)
+		}
+	}
+
+	return Program{Expressions: expressions}
+}
+
+// expressionStatement parses one expression and its semicolon.
+// If the code is wrong it reports the problem, skips ahead, and
+// returns false so the caller can carry on with the next expression.
+func (p *Parser) expressionStatement() (expr Expr, ok bool) {
+	defer func() {
+		if r := recover(); r != nil {
+			// only catch our own parse errors, let real bugs crash loudly
+			if _, isParseError := r.(parseError); !isParseError {
+				panic(r)
+			}
+			p.synchronize()
+			ok = false
+		}
+	}()
+
+	expr = p.expression()
+	p.consume(SEMICOLON, "Expect ';' after expression.")
+	return expr, true
+}
+
+// synchronize skips tokens until just after the next semicolon,
+// so one mistake does not hide the errors that come after it.
+// It always uses at least one token, so it can never loop forever.
+func (p *Parser) synchronize() {
+	for !p.atEnd() {
+		if p.advance().Type == SEMICOLON {
+			return
+		}
+	}
+}
