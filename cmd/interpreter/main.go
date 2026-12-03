@@ -82,3 +82,30 @@ func tokenizeFile(path string) {
 		fmt.Println(token)
 	}
 }
+
+func parseFile(path string) {
+	scanner := NewScanner(readSource(path))
+	tokens := scanner.ScanTokens()
+
+	// a file with bad characters is rejected before parsing
+	if scanner.HadError {
+		os.Exit(65)
+	}
+
+	parser := NewParser(tokens)
+	program := parser.Parse()
+
+	// the messages are already on stderr, and stdout stays empty
+	if parser.HadError {
+		os.Exit(65)
+	}
+
+	printTree(program)
+}
+
+// printTree prints nothing at all for a file with no expressions
+func printTree(program Program) {
+	if len(program.Expressions) > 0 {
+		fmt.Println(PrintAst(program))
+	}
+}
