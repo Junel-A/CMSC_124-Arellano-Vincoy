@@ -1,21 +1,251 @@
-# CMSC_124-Lab1
+# Sakay
 
-## Group Members
-- Arellano, Junel
-- Vincoy, Claire Dane
+## Creators
+- Arellano, Junel (`@junel-a`)
+- Vincoy, Claire Dane (`@cdvincoy`)
 
-## Problem Analysis & Architecture
-**Problem:** We need a lexical scanner to read source code without utilizing regular expressions, grouping raw characters into distinct tokens to feed into a parser.
-**Architecture:** A character-by-character scanning loop written in Go, utilizing `start` and `current` pointers to isolate lexemes and the maximal munch principle for lookahead.
+## Overview
+Sakay is a dynamically typed scripting language. Its keywords are Hiligaynon words with a jeepney theme (`karga`, `biyahe`, `ruta`, `lugar`), so Ilonggo learners can learn code using words they already know. It is made for learning core programming ideas, including variables, conditions, loops, and functions. It uses simple C-style symbols (braces, parentheses, semicolons, '//' comments) so it stays easy to scan, parse, and build. Overall, writing Sakay feels like a small, readable C-like language with a local vocabulary.
 
-**Implementation Timeline:**
-* Week 1: Single-character tokens, basic REPL, and CI setup.
-* Week 2: Multi-character operators, keywords, strings, and testing.
-* Week 3: Full token coverage, testing, and final debugging.
+## Host language and build
+- Host language: Go 1.26.7
+- Version metadata: `go.mod`
+- Build: `./build.sh`
+- `build.sh` compiles `cmd/interpreter` into `build/interpreter`
+- `./run` launches that binary
+- Run `./build.sh` once after cloning and after every code change before using `./run`, since `./run` only launches the last build.
 
-## Language Specification Draft
-* **Host Language:** Go
-* **File Extension:** `.mylang`
-* **Token Output Format:** `Token(type=TYPE, lexeme=text, literal=val, line=N)`
-* **Whitespace:** Ignored but counted for line numbers.
-* **Token Vocabulary (Initial):** `LEFT_PAREN`, `RIGHT_PAREN`, `PLUS`, `MINUS`, `STAR`, `SLASH`, `EOF`.
+## Running it
+
+| Command | What it does |
+| --- | --- |
+| `./run` | Starts the REPL: scans each line you type and prints its tokens. A bad line prints its error and the prompt returns. |
+| `./run --tokenize <file>` | Prints the token stream of a file, one token per line. |
+| `./run --parse <file>` | Not implemented yet (Lab 2). |
+| `./run --eval <file>` | Not implemented yet (Lab 3). |
+| `./run <file>` | Not implemented yet (Lab 4). |
+
+Exit codes: 0 when the file scans cleanly, 65 when the scanner rejects the file (lexical error), 70 for runtime errors (not used until Lab 3).
+
+## File extension
+
+`.sky` (matches the `ext` field in every `tests/lab*/manifest.json`).
+
+## Lexical structure
+
+### Keywords
+
+| Keyword | Purpose |
+| --- | --- |
+| `karga` | declares a variable |
+| `singgit` | prints a value |
+| `kon` | starts a condition |
+| `kundi` | alternative branch of a condition |
+| `libot` | loop while a condition holds |
+| `biyahe` | counted loop |
+| `ruta` | declares a function |
+| `lugar` | returns a value from a function |
+| `huo` | boolean true |
+| `indi` | boolean false |
+| `bakante` | the absence of a value |
+| `kag` | logical and |
+| `ukon` | logical or |
+
+Keywords are case-sensitive and cannot be used as identifiers.
+
+### Operators
+
+| Operator | Category | Operands | Associativity | Precedence |
+| --- | --- | --- | --- | --- |
+| `+` | arithmetic | binary | (Lab 2) | (Lab 2) |
+| `-` | arithmetic | binary | (Lab 2) | (Lab 2) |
+| `*` | arithmetic | binary | (Lab 2) | (Lab 2) |
+| `/` | arithmetic | binary | (Lab 2) | (Lab 2) |
+| `=` | assignment | binary | (Lab 2) | (Lab 2) |
+| `==` `!=` | comparison | binary | (Lab 2) | (Lab 2) |
+| `<` `<=` `>` `>=` | comparison | binary | (Lab 2) | (Lab 2) |
+| `!` | logical | unary | (Lab 2) | (Lab 2) |
+| `kag` `ukon` | logical | binary | (Lab 2) | (Lab 2) |
+
+Punctuation tokens: `(` `)` `{` `}` `,` `.` `;`
+
+Two-character operators use maximal munch: `==`, `!=`, `<=`, `>=` are checked before `=`, `!`, `<`, `>`.
+
+### Literals
+
+| Kind | Syntax | Produces |
+| --- | --- | --- |
+| number | integer `42` or decimal `3.14` | a 64-bit floating point number (all numbers are floats) | 
+| string | `"hello"`, escapes `\n` `\t` `\\`, single line only | a string |
+| boolean | `huo`, `indi` | true, false |
+| nil | `bakante` | the nil value | 
+
+Number rules: a dot belongs to a number only when a digit follows it. `.5` scans as `DOT` then `NUMBER`, and `5.` scans as `NUMBER` then `DOT`. There are no negative literals; `-` is a separate operator token.
+
+String rules: a string cannot span lines (a new line before the closing quote is an unterminated string). The lexeme keeps the raw text including quotes and backslashes and the literal holds the value with escapes translated. Any other escape (such as `\q`) is an error.
+
+### Identifiers 
+
+- Start characters: ASCII letters and `_`
+- Continue characters: ASCII letters, digits, and `_`
+- Case-sensitive: yes (`Karga` is an identifier, `karga` is a keyword)
+- The whole word is scanned first, then looked up in the keyword table, so `konsulta` is one identifier and not `kon` + `sulta`.
+- An identifier cannot start with a digit. `3abc` scans as `NUMBER 3` followed by `IDENTIFIER abc`.
+- Only ASCII letters are allowed (no accented letters).
+
+### Comments 
+
+- Line comments: `//` to the end of the line 
+- Block comments: not supported
+- Nesting: not applicable
+- Harness note: from Lab 3 onward, `comment_prefix` in `tests/lab*/manifest.json` is `//` 
+
+## Whitespace and termination
+
+- Whitespace significant: No. Spaces, tabs, and carriage returns only separate tokens. Newlines are skipped but counted for line numbers.
+- Statement terminator: (`;`) is scanned as a token
+- Block delimiters: `{ }`
+- Grouping delimiters: parentheses `( )`
+
+## Token output format
+
+```
+Token(type=NUMBER, lexeme=4, literal=4, line=1)
+```
+- `type`: the token category, as named in `token.go`
+- `lexeme`: the exact text from the source (empty for `EOF`)
+- `literal`: the value for numbers and strings, `null` for everything else. Numbers print without a trailing `.0` (`4`, not `4.0`). String literals print without quotes, and escapes are shown as text (`\n`, `\t`, `\\`, `\"`) so every token stays on one line.
+- `line`: the line the token appears on 
+
+## Grammar
+(Lab 2)
+
+## Parse output format
+(Lab 2)
+
+## Semantics
+
+### Values and types
+(Lab 3)
+
+### Value printing
+(Lab 3)
+
+- Numbers:
+- Nil:
+- Strings:
+
+### Truthiness
+(Lab 3)
+
+### Operator semantics
+(Lab 3)
+
+- Arithmetic:
+- `+` on strings:
+- Mixed types:
+- Comparison:
+- Equality across types:
+- Division by zero:
+
+### Scope and bindings
+(Lab 4)
+
+- Redeclaration in the same scope:
+- Uninitialized variable holds:
+- Shadowing:
+- Undefined name:
+
+### Control flow and functions
+(Lab 5)
+
+- Logical operators return:
+- Dangling else binds to:
+- Closure capture of a loop variable:
+- Function with no return statement produces:
+- Arity mismatch:
+
+## Native functions
+(Lab 5)
+
+| Name | Arguments | Returns | Notes |
+| --- | --- | --- | --- |
+| name | count | type | caveats |
+
+## Errors and diagnostics
+Message format (written to stderr, scanning continues so several errors can be reported in one run):
+
+```
+[line 1] Error: Unexpected character '@'.
+[line 1] Error: Unterminated string.
+[line 1] Error: Invalid escape sequence '\q'.
+```
+
+When any error is found, nothing is written to stdout and the exit code is 65. In the REPL, the error is printed and the prompt returns. 
+
+| Failure | Exit code |
+| --- | --- |
+| lexical error (unexpected character, unterminated string, invalid escape) | 65 |
+| syntax error | 65 |
+| [when] | 70 |
+
+## Testing conventions 
+
+| Folder | Activity | Mode | Flag |
+| --- | --- | --- | --- |
+| tests/lab1 | Scanner | sidecar | --tokenize | 
+| tests/lab2 | Parser | sidecar | --parse |
+| tests/lab3 | Evaluator | inline | --eval |
+| tests/lab4 | Context | inline | none |
+| tests/lab5 | Functions | inline | none |
+
+Lab 1 tests (`tests/lab1/`):
+- `keywords`: every keyword, plus identifiers that start with a keyword `(konsulta)` or contain digits and `_`
+- `operators`, `punctuation`, `numbers`: single and multi-character operators, punctuation, integers, and decimals
+- `comments`: line comments, including one at the end of a file with no trailing newline
+- `whitespace`, `empty`: whitespace and line counting, and an empty file (only `EOF`)
+- `strings/strings`: empty string, plain string, and an escape
+- Rejections (empty `.expected`, `.exit` = 65): `strings/unterminated`, `strings/badescape`, `strings/badchar`
+
+Run locally with:
+
+```bash
+curl -sSL -o run_tests.py https://raw.githubusercontent.com/WhiteLicorice/cmsc-124-harness/v1.1/run_tests.py
+./build.sh
+python3 run_tests.py tests/lab1
+```
+
+## Sample code
+```
+karga x = 4
+```
+Output (`./run --tokenize`):
+```
+Token(type=VAR, lexeme=karga, literal=null, line=1)
+Token(type=IDENTIFIER, lexeme=x, literal=null, line=1)
+Token(type=EQUAL, lexeme==, literal=null, line=1)
+Token(type=NUMBER, lexeme=4, literal=4, line=1)
+Token(type=EOF, lexeme=, literal=null, line=1)
+```
+Programs cannot be executed yet; only tokenizing works in Lab 1.
+
+## Design rationale
+
+Sakay is built around the jeepney ride, so its keywords follow a trip. `karga` loads a value onto the jeepney, `ruta` is a route that can be taken again and again, and `lugar` is what a passenger says to get off, which is why it returns from a function. We used Hiligaynon words so Ilonggo learners can read code with words they already say every day.
+
+We kept C-style symbols (braces, parentheses, semicolons, `//` comments) so the structure stays familiar and the scanner and parser stay small enough to finish in one semester. Whitespace has no meaning, so a learner's indentation can never change what a program does.
+
+All numbers are floating point so the language has one numeric type. Strings stay on one line so line counting and error reports stay simple. Keywords are lowercase and case-sensitive, so a name like `Karga` is still a normal identifier.
+
+## Known limitations
+- Only tokenizing works; there is no parser or interpreter yet.
+- Identifiers are ASCII only.
+- Error messages report the line but not the column.
+- Strings cannot span lines and there are no block comments.
+- All numbers are floating point, so there are no integer-only values.
+
+## Changelog
+
+| Activity | What changed in the language |
+| --- | --- |
+| Lab 1 | Defined keywords (Hiligaynon), operators, punctuation, number and string literals (4 escapes, single line), identifiers, `//` comments, token output format, and lexical errors with exit code 65. |

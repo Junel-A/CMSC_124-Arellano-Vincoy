@@ -1,6 +1,6 @@
 Token(type=STRING, lexeme="hello", literal=hello, line=1)
 Token(type=STRING, lexeme="", literal=, line=2)
-Token(type=STRING, lexeme="a\tb", literal=a	b, line=3)
+Token(type=STRING, lexeme="a\tb", literal=a\tb, line=3)
 Token(type=VAR, lexeme=karga, literal=null, line=4)
 Token(type=IDENTIFIER, lexeme=s, literal=null, line=4)
 Token(type=EQUAL, lexeme==, literal=null, line=4)

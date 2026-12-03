@@ -82,7 +82,9 @@ func (t Token) String() string {
 		// print the plain number so large values stay readable
 		literal = strconv.FormatFloat(value, 'f', -1, 64)
 	case string:
-		literal = value
+		// show escapes as text so every token stays on one printed line
+		quoted := strconv.Quote(value)
+		literal = quoted[1 : len(quoted)-1]
 	}
 
 	return fmt.Sprintf("Token(type=%s, lexeme=%s, literal=%s, line=%d)",

@@ -238,7 +238,7 @@ func (s *Scanner) str() {
 		case '\\':
 			value.WriteByte('\\')
 		default:
-			s.reportError(s.line, fmt.Sprintf("Invalid escape sequence '\\%c'.", c))
+			s.reportError(s.line, fmt.Sprintf("Invalid escape sequence '\\%c'.", escaped))
 		}
 	}
 

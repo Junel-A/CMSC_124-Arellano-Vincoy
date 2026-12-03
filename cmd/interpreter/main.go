@@ -36,6 +36,10 @@ func runRepl() {
 
 		// stop when the input ends, like pressing Ctrl+D
 		if !reader.Scan() {
+			// tell the user if the input stopped because of a read problem
+			if err := reader.Err(); err != nil {
+				fmt.Fprintln(os.Stderr, "Could not read input:", err)
+			}
 			fmt.Println()
 			return
 		}
