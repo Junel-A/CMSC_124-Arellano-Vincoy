@@ -27,7 +27,7 @@ func main() {
 	fmt.Println("Lab 0 Complete")
 }
 
-// runRepl reads one line at a time and prints its tokens
+// runRepl reads one line at a time and prints its tree
 func runRepl() {
 	reader := bufio.NewScanner(os.Stdin)
 
@@ -53,10 +53,34 @@ func runRepl() {
 			continue
 		}
 
-		for _, token := range tokens {
-			fmt.Println(token)
+		// a blank line or a comment has nothing to parse
+		if len(tokens) == 1 {
+			continue
 		}
+
+		parser := NewParser(addMissingSemicolon(tokens))
+		program := parser.Parse()
+
+		// the messages are already on stderr, so just show the next prompt
+		if parser.HadError {
+			continue
+		}
+
+		printTree(program)
 	}
+}
+
+// addMissingSemicolon lets the REPL skip typing the semicolon.
+// It slips one in just before the EOF token if the line has none.
+func addMissingSemicolon(tokens []Token) []Token {
+	last := len(tokens) - 1
+	if tokens[last-1].Type == SEMICOLON {
+		return tokens
+	}
+
+	semicolon := Token{Type: SEMICOLON, Lexeme: ";", Line: tokens[last].Line}
+	fixed := append([]Token{}, tokens[:last]...)
+	return append(fixed, semicolon, tokens[last])
 }
 
 // readSource loads a file, or stops the program if it cannot be read
