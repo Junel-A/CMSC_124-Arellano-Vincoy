@@ -82,3 +82,108 @@ func (p *Parser) reportError(token Token, message string) {
 	}
 	fmt.Fprintf(os.Stderr, "[line %d] Error at '%s': %s\n", token.Line, token.Lexeme, message)
 }
+
+// expression is the top rule, it starts at the loosest operator
+func (p *Parser) expression() Expr {
+	return p.or()
+}
+
+// or handles ukon, the loosest binary operator
+func (p *Parser) or() Expr {
+	expr := p.and()
+	for p.match(OR) {
+		operator := p.previous()
+		right := p.and()
+		expr = Binary{Left: expr, Operator: operator, Right: right}
+	}
+	return expr
+}
+
+// and handles kag, which binds tighter than ukon
+func (p *Parser) and() Expr {
+	expr := p.equality()
+	for p.match(AND) {
+		operator := p.previous()
+		right := p.equality()
+		expr = Binary{Left: expr, Operator: operator, Right: right}
+	}
+	return expr
+}
+
+// equality handles == and !=
+func (p *Parser) equality() Expr {
+	expr := p.comparison()
+	for p.match(BANG_EQUAL, EQUAL_EQUAL) {
+		operator := p.previous()
+		right := p.comparison()
+		expr = Binary{Left: expr, Operator: operator, Right: right}
+	}
+	return expr
+}
+
+// comparison handles >, >=, < and <=
+func (p *Parser) comparison() Expr {
+	expr := p.term()
+	for p.match(GREATER, GREATER_EQUAL, LESS, LESS_EQUAL) {
+		operator := p.previous()
+		right := p.term()
+		expr = Binary{Left: expr, Operator: operator, Right: right}
+	}
+	return expr
+}
+
+// term handles + and -
+func (p *Parser) term() Expr {
+	expr := p.factor()
+	for p.match(MINUS, PLUS) {
+		operator := p.previous()
+		right := p.factor()
+		expr = Binary{Left: expr, Operator: operator, Right: right}
+	}
+	return expr
+}
+
+// factor handles * and /
+func (p *Parser) factor() Expr {
+	expr := p.unary()
+	for p.match(SLASH, STAR) {
+		operator := p.previous()
+		right := p.unary()
+		expr = Binary{Left: expr, Operator: operator, Right: right}
+	}
+	return expr
+}
+
+// unary handles ! and -, and calls itself so they can be chained
+func (p *Parser) unary() Expr {
+	if p.match(BANG, MINUS) {
+		operator := p.previous()
+		right := p.unary()
+		return Unary{Operator: operator, Right: right}
+	}
+	return p.primary()
+}
+
+// primary is the tightest level: values and parentheses
+func (p *Parser) primary() Expr {
+	if p.match(FALSE) {
+		return Literal{Value: false}
+	}
+	if p.match(TRUE) {
+		return Literal{Value: true}
+	}
+	if p.match(NIL) {
+		return Literal{Value: nil}
+	}
+	if p.match(NUMBER, STRING) {
+		return Literal{Value: p.previous().Literal}
+	}
+	if p.match(LEFT_PAREN) {
+		expr := p.expression()
+		p.consume(RIGHT_PAREN, "Expect ')' after expression.")
+		return Grouping{Expression: expr}
+	}
+
+	p.reportError(p.peek(), "Expect expression.")
+	panic(parseError{})
+}
