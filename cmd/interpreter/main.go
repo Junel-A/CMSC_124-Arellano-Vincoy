@@ -59,14 +59,18 @@ func runRepl() {
 	}
 }
 
-func tokenizeFile(path string) {
+// readSource loads a file, or stops the program if it cannot be read
+func readSource(path string) string {
 	content, err := os.ReadFile(path)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "Could not read file:", err)
 		os.Exit(1)
 	}
+	return string(content)
+}
 
-	scanner := NewScanner(string(content))
+func tokenizeFile(path string) {
+	scanner := NewScanner(readSource(path))
 	tokens := scanner.ScanTokens()
 
 	// a rejected file prints nothing on stdout
