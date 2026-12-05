@@ -128,11 +128,11 @@ program                -> expressionStatement*
 expressionStatement    -> expression ";"
 
 expression              -> or
-or             		      -> and ("ukon" and )*
-and 		                -> equality ("kag" equality )*
+or                      -> and ("ukon" and )*
+and                     -> equality ("kag" equality )*
 equality                -> comparison ( ( "!=" | "==") comparison )*
 comparison              -> term ( ( ">" | ">=" | "<" | "<=" ) term )*
-term	                  -> factor ( ("-" | "+") factor )*
+term                    -> factor ( ("-" | "+") factor )*
 factor                  -> unary ( ("/" | "*") unary )*
 unary                   -> ( "!" | "-" ) unary | primary
 primary                 -> "huo" | "indi" | "bakante" | NUMBER | STRING | "(" expression ")"
