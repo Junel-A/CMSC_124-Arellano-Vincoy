@@ -118,7 +118,61 @@ Token(type=NUMBER, lexeme=4, literal=4, line=1)
 - `line`: the line the token appears on 
 
 ## Grammar
-(Lab 2)
+
+### Context-Free Grammar
+
+The following grammar represents the syntax currently implemented by the Lab 2 parser. It is written in EBNF notation. 
+
+
+    program                -> expressionStatement*
+    expressionStatement    -> expression ";"
+
+    expression              -> or
+    or             		    -> and ("ukon" and )*
+    and 		            -> equality ("kag" equality )*
+    equality                -> comparison ( ( "!=" | "==") comparison )*
+    comparison              -> term ( ( "> | ">=" | "<" | "<=" ) term )*
+    term	                -> factor ( ("-" | "+") factor )*
+    factor                  -> unary ( ("/" | "*") unary )*
+    unary                   -> ( "!" | "-" ) unary | primary
+    primary                 -> "huo" | "indi" | "bakante" | NUMBER | STRING | "(" expression ")"
+
+The grammar uses the following notation:
+- -> means "is defined as".
+- | represents alternatives.
+- * means zero or more repetitions. 
+- Parentheses group grammar elements.
+- Quoted words and symbols represent literal tokens.
+
+Each expression must end with a semicolon (;). The semicolon marks the end of an expression statement and multiple expression statements may appear in one program.
+
+### Operator Precedence and Associativity
+
+Operators are evaluated according to their precedence, from lowest to highest:
+
+| Precedence | Operators | Associativity |
+| --- | --- | --- |
+| 1 (lowest) | ukon (OR) | Left |
+| 2 | kag (AND) | Left |
+| 3 | ==, != | Left |
+| 4 | >, >=, <, <= | Left |
+| 5 | +,- (binary) | Left |
+| 6 | *,/ | Left |
+| 7 | !,- (unary) | Right |
+| 8 (highest) | Literals and grouping | -
+
+The parser enforces precedence through its recursive-descent parsing functions. Each function delegates to the next higher-precedence level. 
+
+Binary operators at the same precedence level are left-associative. For example:
+
+`10 - 5 - 2;`
+
+Is parsed as: 
+
+`(- (- 10.0 5.0) 2.0)`
+
+Unary operators use recursive parsing, allowing multiple unary operators to be nested. Parentheses allow expressions to be explicitly grouped and override the default operator precedence. 
+
 
 ## Parse output format
 (Lab 2)
