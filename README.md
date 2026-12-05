@@ -21,11 +21,11 @@ Sakay is a dynamically typed scripting language. Its keywords are Hiligaynon wor
 | --- | --- |
 | `./run` | Starts the REPL: scans each line you type and prints its tokens. A bad line prints its error and the prompt returns. |
 | `./run --tokenize <file>` | Prints the token stream of a file, one token per line. |
-| `./run --parse <file>` | Not implemented yet (Lab 2). |
+| `./run --parse <file>` | Prints one parse tree per expression, in prefix form.  |
 | `./run --eval <file>` | Not implemented yet (Lab 3). |
 | `./run <file>` | Not implemented yet (Lab 4). |
 
-Exit codes: 0 when the file scans cleanly, 65 when the scanner rejects the file (lexical error), 70 for runtime errors (not used until Lab 3).
+Exit codes: 0 when the file is accepted, 65 when it is rejected before running (lexical or syntax error), 70 for runtime errors (not used until Lab 3).
 
 ## File extension
 
@@ -57,15 +57,15 @@ Keywords are case-sensitive and cannot be used as identifiers.
 
 | Operator | Category | Operands | Associativity | Precedence |
 | --- | --- | --- | --- | --- |
-| `+` | arithmetic | binary | (Lab 2) | (Lab 2) |
-| `-` | arithmetic | binary | (Lab 2) | (Lab 2) |
-| `*` | arithmetic | binary | (Lab 2) | (Lab 2) |
-| `/` | arithmetic | binary | (Lab 2) | (Lab 2) |
-| `=` | assignment | binary | (Lab 2) | (Lab 2) |
-| `==` `!=` | comparison | binary | (Lab 2) | (Lab 2) |
-| `<` `<=` `>` `>=` | comparison | binary | (Lab 2) | (Lab 2) |
-| `!` | logical | unary | (Lab 2) | (Lab 2) |
-| `kag` `ukon` | logical | binary | (Lab 2) | (Lab 2) |
+| `ukon` | logical | binary | left | 1 (loosest) |
+| `kag` | logical | binary | left | 2 |
+| `==` `!=` | comparison | binary | left | 3 |
+| `<` `<=` `>` `>=` | comparison | binary | left | 4 |
+| `+` | arithmetic | binary | left | 5 |
+| `-` | arithmetic | binary and unary | left (binary), right (unary) | 5 (binary), 7 (unary) |
+| `*` `/` | arithmetic | binary | left | 6 |
+| `!` | logical | unary | right | 7 |
+| `=` | assignment | binary | (Lab 4) | (Lab 4) |
 
 Punctuation tokens: `(` `)` `{` `}` `,` `.` `;`
 
@@ -76,7 +76,7 @@ Two-character operators use maximal munch: `==`, `!=`, `<=`, `>=` are checked be
 | Kind | Syntax | Produces |
 | --- | --- | --- |
 | number | integer `42` or decimal `3.14` | a 64-bit floating point number (all numbers are floats) | 
-| string | `"hello"`, escapes `\n` `\t` `\\`, single line only | a string |
+| string | `"hello"`, escapes `\n` `\t` `\"` `\\`, single line only | a string |
 | boolean | `huo`, `indi` | true, false |
 | nil | `bakante` | the nil value | 
 
@@ -103,7 +103,7 @@ String rules: a string cannot span lines (a new line before the closing quote is
 ## Whitespace and termination
 
 - Whitespace significant: No. Spaces, tabs, and carriage returns only separate tokens. Newlines are skipped but counted for line numbers.
-- Statement terminator: (`;`) is scanned as a token
+- Statement terminator: (`;`) ends an expression. It is required in files and optional for the last expression typed in the REPL.
 - Block delimiters: `{ }`
 - Grouping delimiters: parentheses `( )`
 
@@ -123,19 +123,20 @@ Token(type=NUMBER, lexeme=4, literal=4, line=1)
 
 The following grammar represents the syntax currently implemented by the Lab 2 parser. It is written in EBNF notation. 
 
+```
+program                -> expressionStatement*
+expressionStatement    -> expression ";"
 
-    program                -> expressionStatement*
-    expressionStatement    -> expression ";"
-
-    expression              -> or
-    or             		    -> and ("ukon" and )*
-    and 		            -> equality ("kag" equality )*
-    equality                -> comparison ( ( "!=" | "==") comparison )*
-    comparison              -> term ( ( "> | ">=" | "<" | "<=" ) term )*
-    term	                -> factor ( ("-" | "+") factor )*
-    factor                  -> unary ( ("/" | "*") unary )*
-    unary                   -> ( "!" | "-" ) unary | primary
-    primary                 -> "huo" | "indi" | "bakante" | NUMBER | STRING | "(" expression ")"
+expression              -> or
+or             		    -> and ("ukon" and )*
+and 		            -> equality ("kag" equality )*
+equality                -> comparison ( ( "!=" | "==") comparison )*
+comparison              -> term ( ( ">" | ">=" | "<" | "<=" ) term )*
+term	                -> factor ( ("-" | "+") factor )*
+factor                  -> unary ( ("/" | "*") unary )*
+unary                   -> ( "!" | "-" ) unary | primary
+primary                 -> "huo" | "indi" | "bakante" | NUMBER | STRING | "(" expression ")"
+```
 
 The grammar uses the following notation:
 - -> means "is defined as".
@@ -144,7 +145,7 @@ The grammar uses the following notation:
 - Parentheses group grammar elements.
 - Quoted words and symbols represent literal tokens.
 
-Each expression must end with a semicolon (;). The semicolon marks the end of an expression statement and multiple expression statements may appear in one program.
+Each expression must end with a semicolon (;) and multipel expressions may appear in one program. In the REPL, the last `;` may be left out. Assignment is not part of this grammar yet; it is added in Lab 4.
 
 ### Operator Precedence and Associativity
 
@@ -159,7 +160,7 @@ Operators are evaluated according to their precedence, from lowest to highest:
 | 5 | +,- (binary) | Left |
 | 6 | *,/ | Left |
 | 7 | !,- (unary) | Right |
-| 8 (highest) | Literals and grouping | -
+| 8 (highest) | Literals and grouping | - |
 
 The parser enforces precedence through its recursive-descent parsing functions. Each function delegates to the next higher-precedence level. 
 
@@ -169,7 +170,9 @@ Binary operators at the same precedence level are left-associative. For example:
 
 Is parsed as: 
 
-`(- (- 10.0 5.0) 2.0)`
+```
+(- (- 10.0 5.0) 2.0)
+```
 
 Unary operators use recursive parsing, allowing multiple unary operators to be nested. Parentheses allow expressions to be explicitly grouped and override the default operator precedence. 
 
@@ -246,6 +249,9 @@ Message format (written to stderr, scanning continues so several errors can be r
 [line 1] Error: Unexpected character '@'.
 [line 1] Error: Unterminated string.
 [line 1] Error: Invalid escape sequence '\q'.
+[line 1] Error at ';': Expect ')' after expression.
+[line 1] Error at ';': Expect expression.
+
 ```
 
 When any error is found, nothing is written to stdout and the exit code is 65. In the REPL, the error is printed and the prompt returns. 
@@ -254,7 +260,7 @@ When any error is found, nothing is written to stdout and the exit code is 65. I
 | --- | --- |
 | lexical error (unexpected character, unterminated string, invalid escape) | 65 |
 | syntax error | 65 |
-| [when] | 70 |
+| runtime error | 70 (Lab 3) |
 
 ## Testing conventions 
 
@@ -274,6 +280,18 @@ Lab 1 tests (`tests/lab1/`):
 - `strings/strings`: empty string, plain string, and an escape
 - Rejections (empty `.expected`, `.exit` = 65): `strings/unterminated`, `strings/badescape`, `strings/badchar`
 
+Lab 2 tests (`tests/lab2/`):
+- `literals`: every literal type, one per line
+- `precedence`: quality, comparison, term, and factor in the right order
+- `left_assoc`: `-` and `/` group from the left
+- `grouping`: a group that changes the tree, nested groups, and a redundant group
+- `unary`: chained unary operators, and unary binding tighter that `==`
+- `logic`: `kag` binds tighter than `ukon` and comparison binds tighter than both
+- `long_mixed`: four or more precedence levels in one expression 
+- `multiline`: one expression spanning two lines
+- `empty`, `comment_only`: valid programs with no output and exit 0
+- Rejections in `errors/` (empty, `.expected`, `.exit` = 65): `unclosed_paren`, `missing_operand`, `bad_start`, `missing_semicolon`, `extra_paren`
+
 Run locally with:
 
 ```bash
@@ -283,6 +301,9 @@ python3 run_tests.py tests/lab1
 ```
 
 ## Sample code
+
+### Lab 1
+
 ```
 karga x = 4
 ```
@@ -296,13 +317,27 @@ Token(type=EOF, lexeme=, literal=null, line=1)
 ```
 Programs cannot be executed yet; only tokenizing works in Lab 1.
 
+### Lab 2
+
+Parsing (`./run --parse`):
+```
+1 + 2 * 3;
+(1 + 2) * 3;
+```
+
+Output: 
+```
+(+ 1.0 (*2.0 3.0))
+(* (group (+ 1.0 2.0)) 3.0)
+```
+
 ## Design rationale
 
 Sakay is built around the jeepney ride, so its keywords follow a trip. `karga` loads a value onto the jeepney, `ruta` is a route that can be taken again and again, and `lugar` is what a passenger says to get off, which is why it returns from a function. We used Hiligaynon words so Ilonggo learners can read code with words they already say every day.
 
 We kept C-style symbols (braces, parentheses, semicolons, `//` comments) so the structure stays familiar and the scanner and parser stay small enough to finish in one semester. Whitespace has no meaning, so a learner's indentation can never change what a program does.
 
-All numbers are floating point so the language has one numeric type. Strings stay on one line so line counting and error reports stay simple. Keywords are lowercase and case-sensitive, so a name like `Karga` is still a normal identifier.
+All numbers are floating point so the language has one numeric type. Strings stay on one line so line counting and error reports stay simple. Keywords are lowercase and case-sensitive, so a name like `Karga` is still a normal identifier. Statemnts end wiht `;` so an expression can span several lines nad the REPL can make the last one optional. `kag` binds tighter than `ukon`, as `and` does over `or` in C-style languages and both sit below equality so a comparison needs no parentheses. We print groups a `(group ...)` and numbers with a decima point so the tree format is unambiguous.
 
 ## Known limitations
 - Only tokenizing works; there is no parser or interpreter yet.
@@ -310,9 +345,12 @@ All numbers are floating point so the language has one numeric type. Strings sta
 - Error messages report the line but not the column.
 - Strings cannot span lines and there are no block comments.
 - All numbers are floating point, so there are no integer-only values.
+- Only expression can be parsed. There are no statements, variables, or assignment until Lab 4, and nothing is evaluated until Lab 3.
+- Strings print without quotes in `--parse`, so the strings `"huo"` and the keyword `huo` print the same.
 
 ## Changelog
 
 | Activity | What changed in the language |
 | --- | --- |
 | Lab 1 | Defined keywords (Hiligaynon), operators, punctuation, number and string literals (4 escapes, single line), identifiers, `//` comments, token output format, and lexical errors with exit code 65. |
+| Lab 2 | Added expressions: literals, unary, binary, and grouping, with `ukon` and `kag` for or and and. `;` ends an expression. Defined the grammar, precedence, and parse output format. |
