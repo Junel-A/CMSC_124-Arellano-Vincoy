@@ -19,7 +19,7 @@ Sakay is a dynamically typed scripting language. Its keywords are Hiligaynon wor
 
 | Command | What it does |
 | --- | --- |
-| `./run` | Starts the REPL: scans each line you type and prints its tokens. A bad line prints its error and the prompt returns. |
+| `./run` | Starts the REPL: parses each line you type and prints its tree. The final `;` is optional. A bad line prints its error and the prompt returns. |
 | `./run --tokenize <file>` | Prints the token stream of a file, one token per line. |
 | `./run --parse <file>` | Prints one parse tree per expression, in prefix form.  |
 | `./run --eval <file>` | Not implemented yet (Lab 3). |
@@ -145,7 +145,7 @@ The grammar uses the following notation:
 - Parentheses group grammar elements.
 - Quoted words and symbols represent literal tokens.
 
-Each expression must end with a semicolon (;) and multipel expressions may appear in one program. In the REPL, the last `;` may be left out. Assignment is not part of this grammar yet; it is added in Lab 4.
+Each expression must end with a semicolon (;) and multiple expressions may appear in one program. In the REPL, the last `;` may be left out. Assignment is not part of this grammar yet; it is added in Lab 4.
 
 ### Operator Precedence and Associativity
 
@@ -189,7 +189,7 @@ Unary operators use recursive parsing, allowing multiple unary operators to be n
 
 ### Separator rule
 - A `;` ends an expression and `--parse` prints one output line per expression. 
-- An expresssion can span several lines, because only `;` separates them.
+- An expression can span several lines, because only `;` separates them.
 - In the REPL, the final `;` is optional.
 - An empty file, or a file with only a comment, is valid: empty output and exit 0.  
 

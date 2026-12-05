@@ -88,7 +88,7 @@ func (p *Parser) expression() Expr {
 	return p.or()
 }
 
-// Expressioon grammar (from lowest to highest precedence):
+// Expression grammar (from lowest to highest precedence):
 // expression -> or
 // or 		  -> and ("ukon" and )*
 // and 		  -> equality ("kag" equality )*
@@ -99,7 +99,7 @@ func (p *Parser) expression() Expr {
 // unary      -> ( "!" | "-" ) unary | primary
 // primary    -> "huo" | "indi" | "bakante" | NUMBER | STRING | "(" expression ")"
 //
-// Binary operators ath the same precedence level are left-associative.
+// Binary operators at the same precedence level are left-associative.
 // Unary operators can be chained.
 
 // or handles ukon, the loosest binary operator
