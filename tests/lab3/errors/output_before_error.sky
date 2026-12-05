@@ -1,0 +1,4 @@
+1 + 1; // expect: 2
+"ok"; // expect: ok
+2 / 0; // expect runtime error: Division by zero.
+3; // never runs
