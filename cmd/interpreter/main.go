@@ -26,6 +26,16 @@ func main() {
 		return
 	}
 
+	// the eval flag shows the value of every expression in a file
+	if len(os.Args) > 1 && os.Args[1] == "--eval" {
+		if len(os.Args) < 3 {
+			fmt.Fprintln(os.Stderr, "Usage: ./run --eval <file>")
+			os.Exit(1)
+		}
+		evalFile(os.Args[2])
+		return
+	}
+
 	// no arguments means the user wants to type code line by line
 	if len(os.Args) == 1 {
 		runRepl()
@@ -78,6 +88,36 @@ func parseFile(path string) {
 	}
 
 	printTree(program)
+}
+
+// evalFile runs every expression in order and prints each value.
+// A runtime error stops the run, but what was printed before it stays.
+func evalFile(path string) {
+	scanner := NewScanner(readSource(path))
+	tokens := scanner.ScanTokens()
+
+	// a file with bad characters is rejected before parsing
+	if scanner.HadError {
+		os.Exit(65)
+	}
+
+	parser := NewParser(tokens)
+	program := parser.Parse()
+
+	// a file that does not parse is rejected before anything runs
+	if parser.HadError {
+		os.Exit(65)
+	}
+
+	interpreter := NewInterpreter()
+	for _, expr := range program.Expressions {
+		value, err := interpreter.Evaluate(expr)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(70)
+		}
+		fmt.Println(stringify(value))
+	}
 }
 
 // printTree prints nothing at all for a file with no expressions
