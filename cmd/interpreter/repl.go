@@ -48,7 +48,16 @@ func runRepl() {
 			continue
 		}
 
-		printTree(program)
+		for _, expr := range program.Expressions {
+			value, err := interpreter.Evaluate(expr)
+
+			// a runtime error only skips this line, the session goes on
+			if err != nil {
+				fmt.Fprintln(os.Stderr, err)
+				break
+			}
+			fmt.Println(stringify(value))
+		}
 	}
 }
 
