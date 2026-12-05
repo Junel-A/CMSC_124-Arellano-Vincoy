@@ -141,7 +141,7 @@ primary                 -> "huo" | "indi" | "bakante" | NUMBER | STRING | "(" ex
 The grammar uses the following notation:
 - -> means "is defined as".
 - | represents alternatives.
-- * means zero or more repetitions. 
+- `*` means zero or more repetitions. 
 - Parentheses group grammar elements.
 - Quoted words and symbols represent literal tokens.
 
