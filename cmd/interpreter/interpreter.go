@@ -18,6 +18,8 @@ func (in *Interpreter) Evaluate(expr Expr) (Value, error) {
 		return in.Evaluate(e.Expression)
 	case Unary:
 		return in.evalUnary(e)
+	case Binary:
+		return in.evalBinary(e)
 	}
 	return nil, nil
 }
@@ -39,4 +41,69 @@ func (in *Interpreter) evalUnary(e Unary) (Value, error) {
 
 	// the only other unary operator is !
 	return !isTruthy(right), nil
+}
+
+// evalBinary handles every operator that has a left and a right side
+func (in *Interpreter) evalBinary(e Binary) (Value, error) {
+	// the left side always runs first
+	left, err := in.Evaluate(e.Left)
+	if err != nil {
+		return nil, err
+	}
+	right, err := in.Evaluate(e.Right)
+	if err != nil {
+		return nil, err
+	}
+
+	switch e.Operator.Type {
+	case EQUAL_EQUAL:
+		return isEqual(left, right), nil
+	case BANG_EQUAL:
+		return !isEqual(left, right), nil
+	case PLUS:
+		return add(e.Operator, left, right)
+	}
+
+	// everything left needs two numbers
+	a, ok1 := left.(float64)
+	b, ok2 := right.(float64)
+	if !ok1 || !ok2 {
+		return nil, &RuntimeError{e.Operator, "Operands must be numbers."}
+	}
+
+	switch e.Operator.Type {
+	case MINUS:
+		return a - b, nil
+	case STAR:
+		return a * b, nil
+	case SLASH:
+		if b == 0 {
+			return nil, &RuntimeError{e.Operator, "Division by zero."}
+		}
+		return a / b, nil
+	case GREATER:
+		return a > b, nil
+	case GREATER_EQUAL:
+		return a >= b, nil
+	case LESS:
+		return a < b, nil
+	case LESS_EQUAL:
+		return a <= b, nil
+	}
+	return nil, nil
+}
+
+// add joins two strings or adds two numbers, and nothing else
+func add(op Token, left, right Value) (Value, error) {
+	if a, ok := left.(float64); ok {
+		if b, ok := right.(float64); ok {
+			return a + b, nil
+		}
+	}
+	if a, ok := left.(string); ok {
+		if b, ok := right.(string); ok {
+			return a + b, nil
+		}
+	}
+	return nil, &RuntimeError{op, "Operands must be two numbers or two strings."}
 }
