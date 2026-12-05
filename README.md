@@ -175,7 +175,20 @@ Unary operators use recursive parsing, allowing multiple unary operators to be n
 
 
 ## Parse output format
-(Lab 2)
+
+`(+ 1.0 (* 2.0 3.0))`
+
+- Prefix parenthesized form: the operator comes first, then its operands.
+- Groupings print as: `(group x)`, for example, `(* (group (+ 1.0 2.0)) 3.0)`.
+- Numbers print as: always with a decimal point (`42.0`, `3.5`).
+- Strings print as: their value without quotes (`sakay`).
+- `huo`, `indi`, and `bakante` print as themselves.
+
+### Separator rule
+- A `;` ends an expression and `--parse` prints one output line per expression. 
+- An expresssion can span several lines, because only `;` separates them.
+- In the REPL, the final `;` is optional.
+- An empty file, or a file with only a comment, is valid: empty output and exit 0.  
 
 ## Semantics
 
