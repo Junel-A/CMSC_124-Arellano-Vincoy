@@ -45,6 +45,21 @@ func (in *Interpreter) evalUnary(e Unary) (Value, error) {
 
 // evalBinary handles every operator that has a left and a right side
 func (in *Interpreter) evalBinary(e Binary) (Value, error) {
+	// kag and ukon may skip the right side, so they are handled first
+	if e.Operator.Type == AND || e.Operator.Type == OR {
+		left, err := in.Evaluate(e.Left)
+		if err != nil {
+			return nil, err
+		}
+		if e.Operator.Type == OR && isTruthy(left) {
+			return left, nil
+		}
+		if e.Operator.Type == AND && !isTruthy(left) {
+			return left, nil
+		}
+		return in.Evaluate(e.Right)
+	}
+
 	// the left side always runs first
 	left, err := in.Evaluate(e.Left)
 	if err != nil {
