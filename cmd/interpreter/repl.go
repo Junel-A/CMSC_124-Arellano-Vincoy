@@ -6,9 +6,12 @@ import (
 	"os"
 )
 
-// runRepl reads one line at a time and prints its tree
+// runRepl reads one line at a time and prints its value.
 func runRepl() {
 	reader := bufio.NewScanner(os.Stdin)
+
+	// one interpreter for the whole session
+	interpreter := NewInterpreter()
 
 	for {
 		fmt.Print("> ")
