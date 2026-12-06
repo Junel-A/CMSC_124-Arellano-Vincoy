@@ -1,0 +1,3 @@
+"hi" + " there";       // expect: hi there
+"a" + "b" + "c";       // expect: abc
+"" + "x";              // expect: x
