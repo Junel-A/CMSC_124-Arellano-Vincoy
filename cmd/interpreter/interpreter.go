@@ -168,6 +168,24 @@ func (in *Interpreter) Execute(stmt Stmt) error {
 			value = initial
 		}
 		in.env.Define(s.Name.Lexeme, value)
+	case BlockStmt:
+		return in.executeBlock(s.Statements, NewEnvironment(in.env))
+	}
+	return nil
+}
+
+// executeBlock runs statements inside a new scope and then goes back to the old one
+func (in *Interpreter) executeBlock(statements []Stmt, env *Environment) error {
+	previous := in.env
+
+	// the old scope comes back however this function ends, even after an error
+	defer func() { in.env = previous }()
+
+	in.env = env
+	for _, stmt := range statements {
+		if err := in.Execute(stmt); err != nil {
+			return err
+		}
 	}
 	return nil
 }
