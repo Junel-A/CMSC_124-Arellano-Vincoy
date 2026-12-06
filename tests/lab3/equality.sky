@@ -1,0 +1,9 @@
+1 == 1;                 // expect: huo
+1 == 2;                 // expect: indi
+"a" == "a";             // expect: huo
+"a" == "b";             // expect: indi
+huo == huo;             // expect: huo
+bakante == bakante;     // expect: huo
+1 == "1";               // expect: indi
+huo == 1;               // expect: indi
+1 != 2;                 // expect: huo
