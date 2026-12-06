@@ -23,6 +23,10 @@ func (in *Interpreter) Evaluate(expr Expr) (Value, error) {
 		return in.evalUnary(e)
 	case Binary:
 		return in.evalBinary(e)
+	case Variable:
+		return in.env.Get(e.Name)
+	case Assign:
+		return in.evalAssign(e)
 	}
 	return nil, nil
 }
@@ -124,4 +128,16 @@ func add(op Token, left, right Value) (Value, error) {
 		}
 	}
 	return nil, &RuntimeError{op, "Operands must be two numbers or two strings."}
+}
+
+// evalAssign works out the new value, stores it, and gives it back
+func (in *Interpreter) evalAssign(e Assign) (Value, error) {
+	value, err := in.Evaluate(e.Value)
+	if err != nil {
+		return nil, err
+	}
+	if err := in.env.Assign(e.Name, value); err != nil {
+		return nil, err
+	}
+	return value, nil
 }
