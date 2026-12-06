@@ -1,11 +1,14 @@
 package main
 
-// Interpreter walks the tree and works out the value of each expression
-type Interpreter struct{}
+// Interpreter walks the tree and works out the value of each expression.
+// env is the scope that is active right now.
+type Interpreter struct {
+	env *Environment
+}
 
-// NewInterpreter makes an interpreter ready to use
+// NewInterpreter makes an interpreter with an empty global scope
 func NewInterpreter() *Interpreter {
-	return &Interpreter{}
+	return &Interpreter{env: NewEnvironment(nil)}
 }
 
 // Evaluate works out the value of one expression.
