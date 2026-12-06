@@ -1,0 +1,7 @@
+!huo;           // expect: indi
+!indi;          // expect: huo
+!bakante;       // expect: huo
+!"hello";       // expect: indi
+!0;             // expect: indi
+!"";            // expect: indi
+!!5;            // expect: huo
