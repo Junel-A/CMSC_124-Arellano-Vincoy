@@ -34,6 +34,20 @@ type Grouping struct {
 	Expression Expr
 }
 
+// Variable reads the value stored under a name, like x
+type Variable struct {
+	Name Token
+}
+
+// Assign changes the value of an existing variable, like x = 5
+type Assign struct {
+	Name  Token
+	Value Expr
+}
+
+func (Variable) exprNode() {}
+func (Assign) exprNode()   {}
+
 // these empty methods mark each type as an Expr
 func (Program) exprNode()  {}
 func (Literal) exprNode()  {}
