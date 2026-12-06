@@ -1,0 +1,8 @@
+3 + 4 * 2;          // expect: 11
+(3 + 4) * 2;        // expect: 14
+10 - 4 - 3;         // expect: 3
+8 / 4 / 2;          // expect: 1
+7 / 2;              // expect: 3.5
+2 * 3 + 4 * 5;      // expect: 26
+-5 + 2;             // expect: -3
+-5;                 // expect: -5
