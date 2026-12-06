@@ -19,13 +19,14 @@ func (p *Parser) ParseProgram() []Stmt {
 // If the code is wrong it reports the problem, skips ahead, and
 // returns false so the caller can carry on with the next one.
 func (p *Parser) declaration() (stmt Stmt, ok bool) {
+	start := p.current
 	defer func() {
 		if r := recover(); r != nil {
 			// only catch our own parse errors, let real bugs crash loudly
 			if _, isParseError := r.(parseError); !isParseError {
 				panic(r)
 			}
-			p.synchronize()
+			p.synchronizeStatement(start)
 			ok = false
 		}
 	}()
@@ -88,4 +89,27 @@ func (p *Parser) block() []Stmt {
 
 	p.consume(RIGHT_BRACE, "Expect '}' after block.")
 	return statements
+}
+
+// synchronizeStatement skips tokens after a mistake until a new statement
+// can plausibly begin: just after a semicolon, or just before a keyword
+// that starts a statement or a brace. start is where the broken statement
+// began. If nothing was used since then, one token is skipped so this
+// can never loop forever.
+func (p *Parser) synchronizeStatement(start int) {
+	if p.current == start && !p.atEnd() {
+		p.advance()
+	}
+
+	for !p.atEnd() {
+		if p.previous().Type == SEMICOLON {
+			return
+		}
+
+		switch p.peek().Type {
+		case VAR, PRINT, LEFT_BRACE, RIGHT_BRACE:
+			return
+		}
+		p.advance()
+	}
 }
