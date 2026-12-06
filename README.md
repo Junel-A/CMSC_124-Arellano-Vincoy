@@ -5,7 +5,7 @@
 - Vincoy, Claire Dane (`@cdvincoy`)
 
 ## Overview
-Sakay is a dynamically typed scripting language. Its keywords are Hiligaynon words with a jeepney theme (`karga`, `biyahe`, `ruta`, `lugar`), so Ilonggo learners can learn code using words they already know. It is made for learning core programming ideas, including variables, conditions, loops, and functions. It uses simple C-style symbols (braces, parentheses, semicolons, '//' comments) so it stays easy to scan, parse, and build. Overall, writing Sakay feels like a small, readable C-like language with a local vocabulary.
+Sakay is a dynamically typed scripting language. Its keywords are Hiligaynon words with a jeepney theme (`karga`, `biyahe`, `ruta`, `lugar`), so Ilonggo learners can learn code using words they already know. It is made for learning core programming ideas, including variables, conditions, loops, and functions. It uses simple C-style symbols (braces, parentheses, semicolons, '//' comments) so it stays easy to scan, parse, evaluate, and build. Overall, writing Sakay feels like a small, readable C-like language with a local vocabulary.
 
 ## Host language and build
 - Host language: Go 1.26.7
@@ -19,13 +19,13 @@ Sakay is a dynamically typed scripting language. Its keywords are Hiligaynon wor
 
 | Command | What it does |
 | --- | --- |
-| `./run` | Starts the REPL: parses each line you type and prints its tree. The final `;` is optional. A bad line prints its error and the prompt returns. |
+| `./run` | Starts the REPL: evaluates each expression you type and prints its value. The final `;` is optional. A runtime error prints its message and the prompt returns. |
 | `./run --tokenize <file>` | Prints the token stream of a file, one token per line. |
 | `./run --parse <file>` | Prints one parse tree per expression, in prefix form.  |
-| `./run --eval <file>` | Not implemented yet (Lab 3). |
+| `./run --eval <file>` | Evaluates each expression in a file and prints one result per expression. |
 | `./run <file>` | Not implemented yet (Lab 4). |
 
-Exit codes: 0 when the file is accepted, 65 when it is rejected before running (lexical or syntax error), 70 for runtime errors (not used until Lab 3).
+Exit codes: 0 when the file is accepted, 65 when it is rejected before running (lexical or syntax error), 70 for runtime errors.
 
 ## File extension
 
@@ -196,27 +196,34 @@ Unary operators use recursive parsing, allowing multiple unary operators to be n
 ## Semantics
 
 ### Values and types
-(Lab 3)
+Sakay is dynamically typed: a value carries its type at runtime. There are four kinds of value: numbers, strings, booleans (`huo`, `indi`), and nil (`bakante`). In Go they are held in `type Value any`, which only ever contains a `float64`, `string`, `bool`, or `nil`. The scanner already stores literals this way, so no wrapping is needed, and a type switch asks a value what it is.
+
 
 ### Value printing
-(Lab 3)
+- Numbers: a trailing `.0` is dropped, so `2 + 3` prints `5` and `7 / 2` prints `3.5`. `--parse` still prints `5.0` in trees, which is a different output.
+- Nil: `bakante`
+- Booleans: `huo` and `indi`
+- Strings: without quotes, so `"hi" + " there"` prints `hi there`
 
-- Numbers:
-- Nil:
-- Strings:
 
 ### Truthiness
-(Lab 3)
+Only `indi` and `bakante` are falsey. Every other value is truthy, including `0` and the empty string. One function, `isTruthy`, is used everywhere.
 
 ### Operator semantics
-(Lab 3)
+- Arithmetic (`-`, `*`, `/`): numbers only. Otherwise, a runtime error. Operands must be numbers.
+- Negation (`-x`): a number only. Otherwise, a runtime: `Operand must be a number`.
+- `+` on strings: two numbers add and two strings join. Anything else is a runtime error: `Operands must be two numbers or two strings.`
+- Mixed types: `"a" + 1` is an error, which keeps types honest.
+- Comparison (`<`, `<=`, `>`, `>=`): numbers only. Otherwise: `Operands must be numbers.`
+- Equality across types: works on any pair. Different types are `indi`, so `1 == "1"` and `huo == 1` are `indi`. Strings compare by value, and two `bakante` are equal.
+- Division by zero: a runtime error, `Division by zero.`, exit 70. We reject it instead of producing `Infinity`, so the language never invents a value.
+- Evaluation order: the left operand first, then the right.
+- `kag`: If the left operand is falsey, return it without evaluating the right side. Otherwise, evaluate and return the right operand.
+- `ukon`: If the left operand is truthy, return it without evaluating the right side. Otherwise, evaluate and return the right operand.
+- Both operators return an operand itself, not a forced boolean.
 
-- Arithmetic:
-- `+` on strings:
-- Mixed types:
-- Comparison:
-- Equality across types:
-- Division by zero:
+### Runtime errors
+Runtime errors use the format `[line N] Runtime error: message` and are written to stderr. In file mode, `--eval` exits with code 70. Values printed before the error are kept. In the REPL, the error is printed and execution continues.
 
 ### Scope and bindings
 (Lab 4)
@@ -251,16 +258,18 @@ Message format (written to stderr, scanning continues so several errors can be r
 [line 1] Error: Invalid escape sequence '\q'.
 [line 1] Error at ';': Expect ')' after expression.
 [line 1] Error at ';': Expect expression.
+[line 1] Runtime error: Operands must be two numbers or two strings.
+[line 1] Runtime error: Operand must be a number.
 
 ```
 
-When any error is found, nothing is written to stdout and the exit code is 65. In the REPL, the error is printed and the prompt returns. 
+When any error is found, nothing is written to stdout and the exit code is 65. In the REPL, the error is printed and the prompt returns. Runtime errors are handled separately, as described under Runtime errors in the Semantics section.
 
 | Failure | Exit code |
 | --- | --- |
 | lexical error (unexpected character, unterminated string, invalid escape) | 65 |
 | syntax error | 65 |
-| runtime error | 70 (Lab 3) |
+| runtime error | 70 |
 
 ## Testing conventions 
 
@@ -291,6 +300,18 @@ Lab 2 tests (`tests/lab2/`):
 - `multiline`: one expression spanning two lines
 - `empty`, `comment_only`: valid programs with no output and exit 0
 - Rejections in `errors/` (empty, `.expected`, `.exit` = 65): `unclosed_paren`, `missing_operand`, `bad_start`, `missing_semicolon`, `extra_paren`
+
+Lab 3 tests (`tests/lab3/`):
+- `literals`: evaluates supported literal values.
+- `arithmetic`: tests arithmetic operations.
+- `strings`: tests string concatenation.
+- `comparison`: tests comparison operators.
+- `equality`: tests equality and inequality.
+- `truthiness`: tests truthy and falsey values.
+- `logic`: tests logical operators and short-circuiting.
+- `grouping`: tests grouped expressions.
+- `long_mixed`: tests expressions combining multiple operators.
+- Rejections in `errors/`: `add_number_and_bool`, `compare_string_and_number`, `divide_by_zero`, `negate_string`, `output_before_error`, `static_error`, `subtract_string`
 
 Run locally with:
 
@@ -331,21 +352,34 @@ Output:
 (* (group (+ 1.0 2.0)) 3.0)
 ```
 
+### Lab 3
+
+Evaluation (`./run --eval`):
+```
+3 + 4 * 2;          // expect: 11
+"a" + "b" + "c";       // expect: abc
+```
+
+Output:
+```
+11
+abc
+```
+
 ## Design rationale
 
 Sakay is built around the jeepney ride, so its keywords follow a trip. `karga` loads a value onto the jeepney, `ruta` is a route that can be taken again and again, and `lugar` is what a passenger says to get off, which is why it returns from a function. We used Hiligaynon words so Ilonggo learners can read code with words they already say every day.
 
 We kept C-style symbols (braces, parentheses, semicolons, `//` comments) so the structure stays familiar and the scanner and parser stay small enough to finish in one semester. Whitespace has no meaning, so a learner's indentation can never change what a program does.
 
-All numbers are floating point so the language has one numeric type. Strings stay on one line so line counting and error reports stay simple. Keywords are lowercase and case-sensitive, so a name like `Karga` is still a normal identifier. Statemnts end wiht `;` so an expression can span several lines nad the REPL can make the last one optional. `kag` binds tighter than `ukon`, as `and` does over `or` in C-style languages and both sit below equality so a comparison needs no parentheses. We print groups a `(group ...)` and numbers with a decima point so the tree format is unambiguous.
+All numbers are floating point so the language has one numeric type. Strings stay on one line so line counting and error reports stay simple. Keywords are lowercase and case-sensitive, so a name like `Karga` is still a normal identifier. Statemnts end wiht `;` so an expression can span several lines nad the REPL can make the last one optional. `kag` binds tighter than `ukon`, as `and` does over `or` in C-style languages and both sit below equality so a comparison needs no parentheses. We print groups a `(group ...)` and numbers with a decimal point so the tree format is unambiguous.
 
 ## Known limitations
-- Only tokenizing works; there is no parser or interpreter yet.
 - Identifiers are ASCII only.
 - Error messages report the line but not the column.
 - Strings cannot span lines and there are no block comments.
 - All numbers are floating point, so there are no integer-only values.
-- Only expression can be parsed. There are no statements, variables, or assignment until Lab 4, and nothing is evaluated until Lab 3.
+- Only expression are supported. Statements, variables, and assignment are planned for Lab 4.
 - Strings print without quotes in `--parse`, so the strings `"huo"` and the keyword `huo` print the same.
 
 ## Changelog
@@ -354,3 +388,4 @@ All numbers are floating point so the language has one numeric type. Strings sta
 | --- | --- |
 | Lab 1 | Defined keywords (Hiligaynon), operators, punctuation, number and string literals (4 escapes, single line), identifiers, `//` comments, token output format, and lexical errors with exit code 65. |
 | Lab 2 | Added expressions: literals, unary, binary, and grouping, with `ukon` and `kag` for or and and. `;` ends an expression. Defined the grammar, precedence, and parse output format. |
+| Lab 3 | Added expression evaluation, runtime values, truthiness, operator semantics, value printing, and runtime error handling. |
