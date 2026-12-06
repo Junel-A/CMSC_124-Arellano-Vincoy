@@ -1,0 +1,4 @@
+{ karga b = 2;
+  singgit b; // expect: 2
+  singgit c; // expect runtime error: Undefined variable 'c'.
+}

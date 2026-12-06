@@ -1,0 +1,2 @@
+{ karga inner = 1; }
+singgit inner; // expect runtime error: Undefined variable 'inner'.
