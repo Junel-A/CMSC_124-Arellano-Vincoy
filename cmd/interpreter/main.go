@@ -42,8 +42,8 @@ func main() {
 		return
 	}
 
-	// keeps the setup test passing for now
-	fmt.Println("Lab 0 Complete")
+	// anything else is a path to a program to run
+	runFile(os.Args[1])
 }
 
 // readSource loads a file, or stops the program if it cannot be read
@@ -124,5 +124,32 @@ func evalFile(path string) {
 func printTree(program Program) {
 	if len(program.Expressions) > 0 {
 		fmt.Println(PrintAst(program))
+	}
+}
+
+// runFile runs a whole program. Nothing runs if the file has a syntax error.
+func runFile(path string) {
+	scanner := NewScanner(readSource(path))
+	tokens := scanner.ScanTokens()
+
+	// a file with bad characters is rejected before parsing
+	if scanner.HadError {
+		os.Exit(65)
+	}
+
+	parser := NewParser(tokens)
+	statements := parser.ParseProgram()
+
+	// a file that does not parse is rejected before anything runs
+	if parser.HadError {
+		os.Exit(65)
+	}
+
+	interpreter := NewInterpreter()
+	for _, stmt := range statements {
+		if err := interpreter.Execute(stmt); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(70)
+		}
 	}
 }
