@@ -1,0 +1,5 @@
+huo kag indi;           // expect: indi
+bakante ukon "x";       // expect: x
+indi ukon bakante;      // expect: bakante
+1 kag 2;                // expect: 2
+bakante kag 1;          // expect: bakante
