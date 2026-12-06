@@ -211,7 +211,7 @@ Only `indi` and `bakante` are falsey. Every other value is truthy, including `0`
 
 ### Operator semantics
 - Arithmetic (`-`, `*`, `/`): numbers only. Otherwise, a runtime error. Operands must be numbers.
-- Negation (`-x`): a number only. Otherwise, a runtime: `Operand must be a number`.
+- Negation (`-x`): a number only. Otherwise, a runtime error: `Operand must be a number`.
 - `+` on strings: two numbers add and two strings join. Anything else is a runtime error: `Operands must be two numbers or two strings.`
 - Mixed types: `"a" + 1` is an error, which keeps types honest.
 - Comparison (`<`, `<=`, `>`, `>=`): numbers only. Otherwise: `Operands must be numbers.`
@@ -372,14 +372,14 @@ Sakay is built around the jeepney ride, so its keywords follow a trip. `karga` l
 
 We kept C-style symbols (braces, parentheses, semicolons, `//` comments) so the structure stays familiar and the scanner and parser stay small enough to finish in one semester. Whitespace has no meaning, so a learner's indentation can never change what a program does.
 
-All numbers are floating point so the language has one numeric type. Strings stay on one line so line counting and error reports stay simple. Keywords are lowercase and case-sensitive, so a name like `Karga` is still a normal identifier. Statemnts end wiht `;` so an expression can span several lines nad the REPL can make the last one optional. `kag` binds tighter than `ukon`, as `and` does over `or` in C-style languages and both sit below equality so a comparison needs no parentheses. We print groups a `(group ...)` and numbers with a decimal point so the tree format is unambiguous.
+All numbers are floating point so the language has one numeric type. Strings stay on one line so line counting and error reports stay simple. Keywords are lowercase and case-sensitive, so a name like `Karga` is still a normal identifier. Statemnts end with `;` so an expression can span several lines and the REPL can make the last one optional. `kag` binds tighter than `ukon`, as `and` does over `or` in C-style languages and both sit below equality so a comparison needs no parentheses. We print groups a `(group ...)` and numbers with a decimal point so the tree format is unambiguous.
 
 ## Known limitations
 - Identifiers are ASCII only.
 - Error messages report the line but not the column.
 - Strings cannot span lines and there are no block comments.
 - All numbers are floating point, so there are no integer-only values.
-- Only expression are supported. Statements, variables, and assignment are planned for Lab 4.
+- Only expressions are supported. Statements, variables, and assignment are planned for Lab 4.
 - Strings print without quotes in `--parse`, so the strings `"huo"` and the keyword `huo` print the same.
 
 ## Changelog
