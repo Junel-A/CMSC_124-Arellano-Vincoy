@@ -1,0 +1,6 @@
+42;         // expect: 42
+3.5;        // expect: 3.5
+"sakay";    // expect: sakay
+huo;        // expect: huo
+indi;       // expect: indi
+bakante;    // expect: bakante
