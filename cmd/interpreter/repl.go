@@ -41,31 +41,42 @@ func runRepl() {
 		}
 
 		parser := NewParser(addMissingSemicolon(tokens))
-		program := parser.Parse()
+		statements := parser.ParseProgram()
 
 		// the messages are already on stderr, so just show the next prompt
 		if parser.HadError {
 			continue
 		}
 
-		for _, expr := range program.Expressions {
-			value, err := interpreter.Evaluate(expr)
-
-			// a runtime error only skips this line, the session goes on
-			if err != nil {
+		for _, stmt := range statements {
+			// a runtime error only skips the rest of this line, the session goes on
+			if err := runReplStatement(interpreter, stmt); err != nil {
 				fmt.Fprintln(os.Stderr, err)
 				break
 			}
-			fmt.Println(stringify(value))
 		}
 	}
 }
 
+// runReplStatement runs one statement. A bare expression also prints its value.
+func runReplStatement(interpreter *Interpreter, stmt Stmt) error {
+	if expr, ok := stmt.(ExprStmt); ok {
+		value, err := interpreter.Evaluate(expr.Expression)
+		if err != nil {
+			return err
+		}
+		fmt.Println(stringify(value))
+		return nil
+	}
+	return interpreter.Execute(stmt)
+}
+
 // addMissingSemicolon lets the REPL skip typing the semicolon.
 // It slips one in just before the EOF token if the line has none.
+// A line that ends with a closing brace is a block, so it needs none.
 func addMissingSemicolon(tokens []Token) []Token {
 	last := len(tokens) - 1
-	if tokens[last-1].Type == SEMICOLON {
+	if end := tokens[last-1].Type; end == SEMICOLON || end == RIGHT_BRACE {
 		return tokens
 	}
 
