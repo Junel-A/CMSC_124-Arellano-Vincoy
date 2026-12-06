@@ -97,8 +97,7 @@ func (p *Parser) expression() Expr {
 // term	      -> factor ( ( "-" | "+" ) factor )*
 // factor     -> unary ( ( "/" | "*" ) unary )*
 // unary      -> ( "!" | "-" ) unary | primary
-// primary    -> "huo" | "indi" | "bakante" | NUMBER | STRING | "(" expression ")"
-//
+// primary    -> "huo" | "indi" | "bakante" | NUMBER | STRING | IDENTIFIER | "(" expression ")"
 // Binary operators at the same precedence level are left-associative.
 // Unary operators can be chained.
 
@@ -191,6 +190,9 @@ func (p *Parser) primary() Expr {
 	}
 	if p.match(NUMBER, STRING) {
 		return Literal{Value: p.previous().Literal}
+	}
+	if p.match(IDENTIFIER) {
+		return Variable{Name: p.previous()}
 	}
 	if p.match(LEFT_PAREN) {
 		expr := p.expression()
