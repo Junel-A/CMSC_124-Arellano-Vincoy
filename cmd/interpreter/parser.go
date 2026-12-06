@@ -85,11 +85,32 @@ func (p *Parser) reportError(token Token, message string) {
 
 // expression is the top rule, it starts at the loosest operator
 func (p *Parser) expression() Expr {
-	return p.or()
+	return p.assignment()
+}
+
+// assignment handles x = value. It is right associative, so a = b = 4 works.
+// The left side is parsed as a normal expression first and checked afterward.
+func (p *Parser) assignment() Expr {
+	expr := p.or()
+
+	if p.match(EQUAL) {
+		equals := p.previous()
+		value := p.assignment()
+
+		if variable, ok := expr.(Variable); ok {
+			return Assign{Name: variable.Name, Value: value}
+		}
+
+		// the parser is not lost, only the target is wrong, so no need to panic
+		p.reportError(equals, "Invalid assignment target.")
+	}
+
+	return expr
 }
 
 // Expression grammar (from lowest to highest precedence):
-// expression -> or
+// expression -> assignment
+// assignment -> IDENTIFIER "=" assignment | or
 // or 		  -> and ("ukon" and )*
 // and 		  -> equality ("kag" equality )*
 // equality   -> comparison ( ( "!=" | "==" ) comparison )*
