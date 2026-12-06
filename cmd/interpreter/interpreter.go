@@ -1,5 +1,7 @@
 package main
 
+import "fmt"
+
 // Interpreter walks the tree and works out the value of each expression.
 // env is the scope that is active right now.
 type Interpreter struct {
@@ -140,4 +142,32 @@ func (in *Interpreter) evalAssign(e Assign) (Value, error) {
 		return nil, err
 	}
 	return value, nil
+}
+
+// Execute runs one statement. A runtime problem comes back as an error.
+func (in *Interpreter) Execute(stmt Stmt) error {
+	switch s := stmt.(type) {
+	case ExprStmt:
+		// the value is thrown away, the statement is only run for its effects
+		_, err := in.Evaluate(s.Expression)
+		return err
+	case PrintStmt:
+		value, err := in.Evaluate(s.Expression)
+		if err != nil {
+			return err
+		}
+		fmt.Println(stringify(value))
+	case VarStmt:
+		// a variable with no initializer holds bakante
+		var value Value
+		if s.Initializer != nil {
+			initial, err := in.Evaluate(s.Initializer)
+			if err != nil {
+				return err
+			}
+			value = initial
+		}
+		in.env.Define(s.Name.Lexeme, value)
+	}
+	return nil
 }
