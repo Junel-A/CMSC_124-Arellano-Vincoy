@@ -1,0 +1,5 @@
+1 < 2;      // expect: huo
+2 < 2;      // expect: indi
+2 <= 2;     // expect: huo
+3 > 2;      // expect: huo
+2 >= 3;     // expect: indi
