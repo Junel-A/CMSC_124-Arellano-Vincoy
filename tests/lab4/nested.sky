@@ -1,0 +1,10 @@
+karga a = 1;
+{
+    karga b = 2;
+    {
+        a = a + b;
+        singgit a;  // expect: 3
+    }
+    singgit b;      // expect: 2
+}
+singgit a;          // expect: 3
