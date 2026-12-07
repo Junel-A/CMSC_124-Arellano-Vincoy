@@ -1,0 +1,10 @@
+// ukon skips its right side when the left side is truthy
+karga hits = 0;
+huo ukon (hits = 1);
+singgit hits;   // expect: 0
+
+indi ukon (hits = 1);
+singgit hits;   // expect: 1
+
+// 10 / 0 would be a runtime error, but it is never evaluated
+singgit huo ukon 10 / 0;   // expect: huo

@@ -1,0 +1,7 @@
+// kag and ukon give back the operand that decided the result, not just huo or indi
+singgit "hi" ukon "bye";        // expect: hi
+singgit bakante ukon "default"; // expect: default
+singgit "hi" kag "bye";         // expect: bye
+singgit indi kag "bye";         // expect: indi
+singgit bakante kag 1;          // expect: bakante
+singgit 0 ukon 5;               // expect: 0

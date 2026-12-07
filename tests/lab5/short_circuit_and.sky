@@ -1,0 +1,12 @@
+// kag skips its right side when the left side is falsey.
+// The assignment is the side effect: if it runs, hits changes.
+karga hits = 0;
+indi kag (hits = 1);
+singgit hits;   // expect: 0
+
+huo kag (hits = 1);
+singgit hits;   // expect: 1
+
+// the guard stops the division by zero from ever happening
+karga d = 0;
+singgit d != 0 kag 10 / d > 1;   // expect: indi
