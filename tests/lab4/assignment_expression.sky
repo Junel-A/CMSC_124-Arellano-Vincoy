@@ -1,0 +1,10 @@
+karga a;
+karga b;
+a = b = 4;
+singgit a;     // expect: 4
+singgit b;     // expect: 4
+
+karga c;
+c = (a = 7);
+singgit c;     // expect: 7
+singgit a;     // expect: 7
