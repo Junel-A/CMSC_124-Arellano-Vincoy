@@ -216,6 +216,18 @@ func (in *Interpreter) Execute(stmt Stmt) error {
 		in.env.Define(s.Name.Lexeme, value)
 	case BlockStmt:
 		return in.executeBlock(s.Statements, NewEnvironment(in.env))
+	case ReturnStmt:
+		// lugar does not run anything itself. It sends the value up as a signal,
+		// and the call that is waiting for it picks it up.
+		var value Value
+		if s.Value != nil {
+			result, err := in.Evaluate(s.Value)
+			if err != nil {
+				return err
+			}
+			value = result
+		}
+		return &ReturnSignal{Value: value}
 	case IfStmt:
 		condition, err := in.Evaluate(s.Condition)
 		if err != nil {
