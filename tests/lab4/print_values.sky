@@ -1,0 +1,5 @@
+singgit "sakay"; // expect: sakay
+singgit 2 + 3;   // expect: 5
+singgit 7 / 2;   // expect: 3.5
+singgit huo;     // expect: huo
+singgit bakante; // expect: bakante
