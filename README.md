@@ -57,7 +57,8 @@ Keywords are case-sensitive and cannot be used as identifiers.
 
 | Operator | Category | Operands | Associativity | Precedence |
 | --- | --- | --- | --- | --- |
-| `ukon` | logical | binary | left | 1 (loosest) |
+| `=` | assignment | binary (target must be a variable) | right | 0 (loosest) |
+| `ukon` | logical | binary | left | 1 |
 | `kag` | logical | binary | left | 2 |
 | `==` `!=` | comparison | binary | left | 3 |
 | `<` `<=` `>` `>=` | comparison | binary | left | 4 |
@@ -65,7 +66,7 @@ Keywords are case-sensitive and cannot be used as identifiers.
 | `-` | arithmetic | binary and unary | left (binary), right (unary) | 5 (binary), 7 (unary) |
 | `*` `/` | arithmetic | binary | left | 6 |
 | `!` | logical | unary | right | 7 |
-| `=` | assignment | binary | (Lab 4) | (Lab 4) |
+
 
 Punctuation tokens: `(` `)` `{` `}` `,` `.` `;`
 
@@ -151,7 +152,16 @@ The grammar uses the following notation:
 - Parentheses group grammar elements.
 - Quoted words and symbols represent literal tokens.
 
-Each expression must end with a semicolon (;) and multiple expressions may appear in one program. In the REPL, the last `;` may be left out. Assignment is not part of this grammar yet; it is added in Lab 4.
+A program is a list of declarations. A declaration is either a variable declaration (`karga`) or a statement. A statement is an expression statement, a `singgit` statement, or a block.
+
+Where each form is legal:
+- `karga` is a declaration, so it can appear at the top of a file or inside a block.
+- `singgit` and expression statements can appear anywhere a statement can, including inside blocks.
+- A block `{ ... }` can appear wherever a statement can, and blocks can nest to any depth.
+- Assignment is an expression, so it can appear inside other expressions: `karga c = (a = 7);` is valid.
+- The target of an assignment must be a variable. `1 + 2 = 3;` is a syntax error (`Invalid assignment target.`, exit 65).
+
+In the REPL, the final `;` may be left out.
 
 ### Operator Precedence and Associativity
 
@@ -159,14 +169,15 @@ Operators are evaluated according to their precedence, from lowest to highest:
 
 | Precedence | Operators | Associativity |
 | --- | --- | --- |
-| 1 (lowest) | ukon (OR) | Left |
+| 0 (loosest) | `=` (assignment) Right |
+| 1 | ukon (OR) | Left |
 | 2 | kag (AND) | Left |
 | 3 | ==, != | Left |
 | 4 | >, >=, <, <= | Left |
 | 5 | +,- (binary) | Left |
 | 6 | *,/ | Left |
 | 7 | !,- (unary) | Right |
-| 8 (highest) | Literals and grouping | - |
+| 8 (highest) | Literals, variables and grouping | - |
 
 The parser enforces precedence through its recursive-descent parsing functions. Each function delegates to the next higher-precedence level. 
 
