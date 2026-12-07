@@ -2,10 +2,15 @@ package main
 
 import "fmt"
 
+// maxCallDepth is how many calls can be waiting at once before we stop with an error.
+// Without a limit, endless recursion would crash the whole program instead.
+const maxCallDepth = 1000
+
 // Interpreter walks the tree and works out the value of each expression.
 // env is the scope that is active right now.
 type Interpreter struct {
-	env *Environment
+	env       *Environment
+	callDepth int // how many calls are waiting to finish right now
 }
 
 // NewInterpreter makes an interpreter with an empty global scope
@@ -29,6 +34,8 @@ func (in *Interpreter) Evaluate(expr Expr) (Value, error) {
 		return in.env.Get(e.Name)
 	case Assign:
 		return in.evalAssign(e)
+	case Call:
+		return in.evalCall(e)
 	}
 	return nil, nil
 }
@@ -142,6 +149,45 @@ func (in *Interpreter) evalAssign(e Assign) (Value, error) {
 		return nil, err
 	}
 	return value, nil
+}
+
+// evalCall works out a call like add(1, 2).
+// The same checks apply to every function, user-made or native.
+func (in *Interpreter) evalCall(e Call) (Value, error) {
+	callee, err := in.Evaluate(e.Callee)
+	if err != nil {
+		return nil, err
+	}
+
+	// the arguments are worked out left to right, in the scope of the call site
+	var arguments []Value
+	for _, argument := range e.Arguments {
+		value, err := in.Evaluate(argument)
+		if err != nil {
+			return nil, err
+		}
+		arguments = append(arguments, value)
+	}
+
+	function, ok := callee.(Callable)
+	if !ok {
+		return nil, &RuntimeError{Token: e.Paren, Message: "Can only call functions."}
+	}
+	if len(arguments) != function.Arity() {
+		return nil, &RuntimeError{
+			Token:   e.Paren,
+			Message: fmt.Sprintf("Expected %d arguments but got %d.", function.Arity(), len(arguments)),
+		}
+	}
+
+	// count this call, and give it back when the call ends, even after an error
+	if in.callDepth >= maxCallDepth {
+		return nil, &RuntimeError{Token: e.Paren, Message: "Stack overflow."}
+	}
+	in.callDepth++
+	defer func() { in.callDepth-- }()
+
+	return function.Call(in, arguments)
 }
 
 // Execute runs one statement. A runtime problem comes back as an error.
