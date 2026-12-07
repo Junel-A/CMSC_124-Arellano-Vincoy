@@ -1,0 +1,3 @@
+karga x = 10;
+karga y = 20;
+singgit x + y;  // expect: 30
