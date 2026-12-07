@@ -1,0 +1,5 @@
+karga x = 5;
+singgit x;    // expect: 5
+
+x = "five";
+singgit x;    // expect: five
