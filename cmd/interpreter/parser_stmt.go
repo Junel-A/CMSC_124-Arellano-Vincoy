@@ -31,10 +31,38 @@ func (p *Parser) declaration() (stmt Stmt, ok bool) {
 		}
 	}()
 
+	if p.match(FUN) {
+		return p.funDeclaration(), true
+	}
 	if p.match(VAR) {
 		return p.varDeclaration(), true
 	}
 	return p.statement(), true
+}
+
+// funDeclaration parses ruta name(a, b) { body }
+func (p *Parser) funDeclaration() Stmt {
+	name := p.consume(IDENTIFIER, "Expect function name.")
+	p.consume(LEFT_PAREN, "Expect '(' after function name.")
+
+	var params []Token
+	if !p.check(RIGHT_PAREN) {
+		for {
+			params = append(params, p.consume(IDENTIFIER, "Expect parameter name."))
+			if !p.match(COMMA) {
+				break
+			}
+		}
+	}
+	p.consume(RIGHT_PAREN, "Expect ')' after parameters.")
+	p.consume(LEFT_BRACE, "Expect '{' before function body.")
+
+	// count that we are inside a function, so lugar is allowed in the body
+	p.functionDepth++
+	defer func() { p.functionDepth-- }()
+
+	body := p.block()
+	return FunStmt{Name: name, Params: params, Body: body}
 }
 
 // varDeclaration parses karga name; or karga name = value;
@@ -52,6 +80,9 @@ func (p *Parser) varDeclaration() Stmt {
 
 // statement picks which kind of statement comes next
 func (p *Parser) statement() Stmt {
+	if p.match(RETURN) {
+		return p.returnStatement()
+	}
 	if p.match(IF) {
 		return p.ifStatement()
 	}
@@ -146,6 +177,23 @@ func (p *Parser) forStatement() Stmt {
 	}
 
 	return body
+}
+
+// returnStatement parses lugar value; or lugar;
+// A lugar outside any function is a syntax error.
+func (p *Parser) returnStatement() Stmt {
+	keyword := p.previous()
+	if p.functionDepth == 0 {
+		p.reportError(keyword, "Can't return from top-level code.")
+	}
+
+	var value Expr
+	if !p.check(SEMICOLON) {
+		value = p.expression()
+	}
+
+	p.consume(SEMICOLON, "Expect ';' after return value.")
+	return ReturnStmt{Keyword: keyword, Value: value}
 }
 
 // printStatement parses singgit value;
