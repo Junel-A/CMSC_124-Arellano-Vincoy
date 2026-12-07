@@ -1,0 +1,7 @@
+karga x = "outer";
+{
+    karga x = "inner";
+    x = "changed";
+    singgit x;          // expect: changed
+}
+singgit x;              // expect: outer
