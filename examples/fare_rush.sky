@@ -1,0 +1,36 @@
+// Example: Jeepney fare with a rush hour surcharge and a student discount
+//
+// Expected output:
+//   Regular fare:
+//   18
+//   Rush hour fare:
+//   20
+//   Student fare:
+//   16
+//   Normal discount:
+//   2
+
+karga baseFare = 13;
+karga extraFare = 5;
+karga discount = 2;
+
+karga fare = baseFare + extraFare;
+singgit "Regular fare:";
+singgit fare;
+
+// rush hour: assignment changes the fare that already exists
+fare = fare + 2;
+singgit "Rush hour fare:";
+singgit fare;
+
+// students get a bigger discount, but only inside this block
+{
+  karga discount = 4;
+  karga studentFare = fare - discount;
+  singgit "Student fare:";
+  singgit studentFare;
+}
+
+// the block ended, so the normal discount is back
+singgit "Normal discount:";
+singgit discount;

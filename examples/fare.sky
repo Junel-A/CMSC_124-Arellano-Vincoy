@@ -1,4 +1,10 @@
 // Example: Jeepney fare calculator
+//
+// Expected output:
+//   Regular fare:
+//   18
+//   Student fare:
+//   16
 
 karga baseFare = 13;
 karga additionalFare = 5;
