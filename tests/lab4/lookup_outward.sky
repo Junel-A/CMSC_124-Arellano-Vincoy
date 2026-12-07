@@ -1,0 +1,5 @@
+karga base = 10;
+{
+    karga extra = 5;
+    singgit base + extra; // expect: 15
+}
