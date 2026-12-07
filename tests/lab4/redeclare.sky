@@ -1,0 +1,3 @@
+karga x = 1;
+karga x = 2;
+singgit x;    // expect: 2
