@@ -45,6 +45,16 @@ type Assign struct {
 	Value Expr
 }
 
+// Call applies a function to arguments, like add(1, 2)
+// Paren is the closing bracket, kept so errors can point at the right line
+type Call struct {
+	Callee    Expr
+	Paren     Token
+	Arguments []Expr
+}
+
+func (Call) exprNode() {}
+
 func (Variable) exprNode() {}
 func (Assign) exprNode()   {}
 
