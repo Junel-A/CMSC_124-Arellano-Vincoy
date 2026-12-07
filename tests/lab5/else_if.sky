@@ -1,0 +1,18 @@
+// kundi followed by another kon makes a chain, and only one branch runs
+karga score = 85;
+kon (score >= 90) singgit "A";
+kundi kon (score >= 80) singgit "B";
+kundi singgit "F";
+// expect: B
+
+score = 50;
+kon (score >= 90) singgit "A";
+kundi kon (score >= 80) singgit "B";
+kundi singgit "F";
+// expect: F
+
+score = 95;
+kon (score >= 90) singgit "A";
+kundi kon (score >= 80) singgit "B";
+kundi singgit "F";
+// expect: A

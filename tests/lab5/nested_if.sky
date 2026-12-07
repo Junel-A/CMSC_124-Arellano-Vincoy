@@ -1,0 +1,17 @@
+// a kon inside a branch of another kon
+karga a = huo;
+karga b = indi;
+
+kon (a) {
+    kon (b) {
+        singgit "both";
+    } kundi {
+        singgit "only a";          // expect: only a
+    }
+}
+
+kon (b) {
+    singgit "b";
+} kundi {
+    kon (a) singgit "a without b"; // expect: a without b
+}

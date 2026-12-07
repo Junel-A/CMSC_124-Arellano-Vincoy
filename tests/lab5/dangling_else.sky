@@ -1,0 +1,6 @@
+// the kundi belongs to the nearest kon, so the inner one owns it
+kon (huo) kon (indi) singgit "inner then"; kundi singgit "inner else";   // expect: inner else
+
+// the outer condition is false, so nothing inside runs, not even the kundi
+kon (indi) kon (huo) singgit "never"; kundi singgit "also never";
+singgit "done";                                                         // expect: done

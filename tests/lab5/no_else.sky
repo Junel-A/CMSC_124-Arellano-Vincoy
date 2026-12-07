@@ -1,0 +1,4 @@
+// a kon with no kundi simply does nothing when the condition is false
+kon (indi) singgit "skipped";
+kon (bakante) singgit "also skipped";
+singgit "after";   // expect: after

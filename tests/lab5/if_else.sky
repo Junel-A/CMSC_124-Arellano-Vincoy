@@ -1,0 +1,3 @@
+// kon runs its branch only when the condition is truthy, kundi is the other way
+kon (huo) singgit "yes";                                // expect: yes
+kon (indi) singgit "no"; kundi singgit "else branch";   // expect: else branch
