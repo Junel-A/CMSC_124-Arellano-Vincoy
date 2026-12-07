@@ -23,9 +23,10 @@ Sakay is a dynamically typed scripting language. Its keywords are Hiligaynon wor
 | `./run --tokenize <file>` | Prints the token stream of a file, one token per line. |
 | `./run --parse <file>` | Prints one parse tree per expression, in prefix form.  |
 | `./run --eval <file>` | Evaluates each expression in a file and prints one result per expression. |
-| `./run <file>` | Not implemented yet (Lab 4). |
+| `./run <file>` | Runs a program: parses the whole file first, then executes it. Only `singgit` prints. |
+| `./run` | Starts the REPL: variables survive across lines, bare expressions print their value, and an error prints and returns the prompt. |
 
-Exit codes: 0 when the file is accepted, 65 when it is rejected before running (lexical or syntax error), 70 for runtime errors.
+Exit codes: 0 when the program ran, 65 when it is rejected before running (lexical or syntax error), 70 for runtime errors.
 
 ## File extension
 
@@ -295,6 +296,11 @@ Message format (written to stderr, scanning continues so several errors can be r
 [line 1] Error at ';': Expect expression.
 [line 1] Runtime error: Operands must be two numbers or two strings.
 [line 1] Runtime error: Operand must be a number.
+[line 1] Error at ';': Expect variable name.
+[line 2] Error at 'singgit': Expect ';' after variable declaration.
+[line 1] Error at end: Expect '}' after block.
+[line 1] Error at '=': Invalid assignment target.
+[line 1] Runtime error: Undefined variable 'x'.
 
 ```
 
@@ -347,6 +353,15 @@ Lab 3 tests (`tests/lab3/`):
 - `grouping`: tests grouped expressions.
 - `long_mixed`: tests expressions combining multiple operators.
 - Rejections in `errors/`: `add_number_and_bool`, `compare_string_and_number`, `divide_by_zero`, `negate_string`, `output_before_error`, `static_error`, `subtract_string`
+
+Lab 4 tests (`tests/lab4/`, inline mode, no flag):
+- `declare_and_read`, `uninitialized`, `redeclare`, `type_change`: declaring, reading, and replacing values
+- `shadowing`, `three_deep`, `nested`, `lookup_outward`: nested scopes and which binding wins
+- `assign_outer`, `assign_inner`, `assign_expression`: assignment reaches the right scope, and works inside an expression
+- `print_values`, `expression_statement`, `empty_block`: output rules and silent files (`expect nothing`)
+- Errors in `errors/`: `undefined_read`, `undefined_assign`, `scope_ended` (exit 70), and `missing_semicolon_var`, `missing_var_name`, `unclosed_block`, `invalid_target`, `unclosed_group` (exit 65)
+
+`tests/lab0/hello.sky` is now a real program that prints `Lab 0 Complete` through `singgit`.
 
 Run locally with:
 
@@ -424,3 +439,4 @@ All numbers are floating point so the language has one numeric type. Strings sta
 | Lab 1 | Defined keywords (Hiligaynon), operators, punctuation, number and string literals (4 escapes, single line), identifiers, `//` comments, token output format, and lexical errors with exit code 65. |
 | Lab 2 | Added expressions: literals, unary, binary, and grouping, with `ukon` and `kag` for or and and. `;` ends an expression. Defined the grammar, precedence, and parse output format. |
 | Lab 3 | Added expression evaluation, runtime values, truthiness, operator semantics, value printing, and runtime error handling. |
+| Lab 4 | Added statements and state: `singgit` output, `karga` variables, assignment (right-associative, an expression), and `{ }` blocks with lexical scope. Plain `./run <file>` now runs programs. Undefined variables are runtime errors (exit 70). |
