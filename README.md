@@ -469,7 +469,6 @@ All numbers are floating point so the language has one numeric type. Strings sta
 - Error messages report the line but not the column.
 - Strings cannot span lines and there are no block comments.
 - All numbers are floating point, so there are no integer-only values.
-- Only expressions are supported. Statements, variables, and assignment are planned for Lab 4.
 - Strings print without quotes in `--parse`, so the strings `"huo"` and the keyword `huo` print the same.
 
 ## Changelog
