@@ -1,0 +1,2 @@
+// lugar only makes sense inside a ruta
+lugar 5; // expect error: Can't return from top-level code.

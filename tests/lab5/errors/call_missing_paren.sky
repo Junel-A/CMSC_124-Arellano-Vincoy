@@ -1,0 +1,2 @@
+ruta add(a, b) { lugar a + b; }
+singgit add(1, 2; // expect error: Expect ')' after arguments.

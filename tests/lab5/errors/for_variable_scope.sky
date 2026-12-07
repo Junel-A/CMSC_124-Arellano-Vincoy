@@ -1,0 +1,6 @@
+// the loop variable lives only inside biyahe
+biyahe (karga i = 0; i < 3; i = i + 1) singgit i;
+// expect: 0
+// expect: 1
+// expect: 2
+singgit i; // expect runtime error: Undefined variable 'i'.
