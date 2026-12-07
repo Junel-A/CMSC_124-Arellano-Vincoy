@@ -52,6 +52,15 @@ func (p *Parser) varDeclaration() Stmt {
 
 // statement picks which kind of statement comes next
 func (p *Parser) statement() Stmt {
+	if p.match(IF) {
+		return p.ifStatement()
+	}
+	if p.match(WHILE) {
+		return p.whileStatement()
+	}
+	if p.match(FOR) {
+		return p.forStatement()
+	}
 	if p.match(PRINT) {
 		return p.printStatement()
 	}
@@ -59,6 +68,84 @@ func (p *Parser) statement() Stmt {
 		return BlockStmt{Statements: p.block()}
 	}
 	return p.exprStatement()
+}
+
+// ifStatement parses kon (condition) statement, with an optional kundi statement.
+// kundi is matched right after the first branch, so it always belongs to the
+// nearest kon. That is how the dangling else question gets answered.
+func (p *Parser) ifStatement() Stmt {
+	p.consume(LEFT_PAREN, "Expect '(' after 'kon'.")
+	condition := p.expression()
+	p.consume(RIGHT_PAREN, "Expect ')' after condition.")
+
+	thenBranch := p.statement()
+
+	var elseBranch Stmt
+	if p.match(ELSE) {
+		elseBranch = p.statement()
+	}
+
+	return IfStmt{Condition: condition, Then: thenBranch, Else: elseBranch}
+}
+
+// whileStatement parses libot (condition) statement
+func (p *Parser) whileStatement() Stmt {
+	p.consume(LEFT_PAREN, "Expect '(' after 'libot'.")
+	condition := p.expression()
+	p.consume(RIGHT_PAREN, "Expect ')' after condition.")
+
+	body := p.statement()
+	return WhileStmt{Condition: condition, Body: body}
+}
+
+// forStatement parses biyahe (start; condition; step) statement.
+// There is no for node. It is built from the nodes we already have:
+//
+//	{ start; libot (condition) { body; step; } }
+//
+// The outer block keeps the loop variable from leaking out of the loop.
+func (p *Parser) forStatement() Stmt {
+	p.consume(LEFT_PAREN, "Expect '(' after 'biyahe'.")
+
+	// start part: nothing, a karga, or an expression
+	var initializer Stmt
+	if p.match(SEMICOLON) {
+		initializer = nil
+	} else if p.match(VAR) {
+		initializer = p.varDeclaration()
+	} else {
+		initializer = p.exprStatement()
+	}
+
+	// condition part: nothing means loop forever
+	var condition Expr
+	if !p.check(SEMICOLON) {
+		condition = p.expression()
+	}
+	p.consume(SEMICOLON, "Expect ';' after loop condition.")
+
+	// step part: runs after the body each time
+	var increment Expr
+	if !p.check(RIGHT_PAREN) {
+		increment = p.expression()
+	}
+	p.consume(RIGHT_PAREN, "Expect ')' after for clauses.")
+
+	body := p.statement()
+
+	// build it from the inside out
+	if increment != nil {
+		body = BlockStmt{Statements: []Stmt{body, ExprStmt{Expression: increment}}}
+	}
+	if condition == nil {
+		condition = Literal{Value: true}
+	}
+	body = WhileStmt{Condition: condition, Body: body}
+	if initializer != nil {
+		body = BlockStmt{Statements: []Stmt{initializer, body}}
+	}
+
+	return body
 }
 
 // printStatement parses singgit value;
@@ -107,7 +194,7 @@ func (p *Parser) synchronizeStatement(start int) {
 		}
 
 		switch p.peek().Type {
-		case VAR, PRINT, LEFT_BRACE, RIGHT_BRACE:
+		case VAR, PRINT, IF, WHILE, FOR, FUN, RETURN, LEFT_BRACE, RIGHT_BRACE:
 			return
 		}
 		p.advance()
