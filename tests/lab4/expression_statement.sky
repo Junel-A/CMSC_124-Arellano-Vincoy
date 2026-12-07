@@ -1,3 +1,4 @@
+// expect nothing
 1 + 2;
 "hello";
 huo;
