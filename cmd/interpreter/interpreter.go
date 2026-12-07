@@ -170,6 +170,31 @@ func (in *Interpreter) Execute(stmt Stmt) error {
 		in.env.Define(s.Name.Lexeme, value)
 	case BlockStmt:
 		return in.executeBlock(s.Statements, NewEnvironment(in.env))
+	case IfStmt:
+		condition, err := in.Evaluate(s.Condition)
+		if err != nil {
+			return err
+		}
+		// only the branch that is chosen is run, the other one is never touched
+		if isTruthy(condition) {
+			return in.Execute(s.Then)
+		} else if s.Else != nil {
+			return in.Execute(s.Else)
+		}
+	case WhileStmt:
+		for {
+			condition, err := in.Evaluate(s.Condition)
+			if err != nil {
+				return err
+			}
+			if !isTruthy(condition) {
+				break
+			}
+			// an error here (or later a lugar) leaves the loop right away
+			if err := in.Execute(s.Body); err != nil {
+				return err
+			}
+		}
 	}
 	return nil
 }
