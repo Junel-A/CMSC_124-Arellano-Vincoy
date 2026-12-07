@@ -1,0 +1,9 @@
+// libot repeats while the condition is truthy
+karga i = 0;
+libot (i < 3) {
+    singgit i;   // expect: 0
+                 // expect: 1
+                 // expect: 2
+    i = i + 1;
+}
+singgit i;       // expect: 3

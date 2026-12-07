@@ -1,0 +1,6 @@
+// the condition is checked first, so a false start means zero repetitions
+karga i = 5;
+libot (i < 3) {
+    singgit "never";
+}
+singgit "no loops";   // expect: no loops

@@ -1,0 +1,13 @@
+// every part of biyahe is optional
+karga i = 0;
+biyahe (; i < 3;) {
+    singgit i;
+    i = i + 1;
+}
+// expect: 0
+// expect: 1
+// expect: 2
+
+biyahe (; i < 7; i = i + 2) singgit i;
+// expect: 3
+// expect: 5

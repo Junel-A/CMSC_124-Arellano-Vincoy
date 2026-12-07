@@ -1,0 +1,17 @@
+// biyahe is a libot in disguise: start; condition; step
+biyahe (karga i = 0; i < 3; i = i + 1) singgit i;
+// expect: 0
+// expect: 1
+// expect: 2
+
+biyahe (karga j = 0; j <= 4; j = j + 2) singgit j;
+// expect: 0
+// expect: 2
+// expect: 4
+
+// the loop body can be a block, and the sum is built across the repetitions
+karga total = 0;
+biyahe (karga k = 1; k <= 4; k = k + 1) {
+    total = total + k;
+}
+singgit total;   // expect: 10
