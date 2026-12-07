@@ -124,10 +124,16 @@ Token(type=NUMBER, lexeme=4, literal=4, line=1)
 The following grammar represents the syntax currently implemented by the Lab 2 parser. It is written in EBNF notation. 
 
 ```
-program                -> expressionStatement*
-expressionStatement    -> expression ";"
+program                 -> declaration* EOF
+declaration             -> varDecl | statement
+varDecl                 -> "karga" IDENTIFIER ( "=" expression )? ";"
+statement               -> exprStmt | printStmt | block
+exprStmt                -> expression ";"
+printStmt               -> "singgit" expression ";"
+block                   -> "{" declaration* "}"
 
-expression              -> or
+expression              -> assignment
+assignment              -> IDENTIFIER "=" assignment | or
 or                      -> and ("ukon" and )*
 and                     -> equality ("kag" equality )*
 equality                -> comparison ( ( "!=" | "==") comparison )*
@@ -135,7 +141,7 @@ comparison              -> term ( ( ">" | ">=" | "<" | "<=" ) term )*
 term                    -> factor ( ("-" | "+") factor )*
 factor                  -> unary ( ("/" | "*") unary )*
 unary                   -> ( "!" | "-" ) unary | primary
-primary                 -> "huo" | "indi" | "bakante" | NUMBER | STRING | "(" expression ")"
+primary                 -> "huo" | "indi" | "bakante" | NUMBER | STRING | IDENTIFIER | "(" expression ")"
 ```
 
 The grammar uses the following notation:
