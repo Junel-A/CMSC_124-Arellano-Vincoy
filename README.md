@@ -243,12 +243,30 @@ Only `indi` and `bakante` are falsey. Every other value is truthy, including `0`
 Runtime errors use the format `[line N] Runtime error: message` and are written to stderr. In file mode, `--eval` exits with code 70. Values printed before the error are kept. In the REPL, the error is printed and execution continues.
 
 ### Scope and bindings
-(Lab 4)
+- Redeclaration in the same scope: allowed. The new value replaces the old one (`karga x = 1; karga x = 2;` leaves `x` as 2).
+- Uninitialized variable holds: `bakante`. `karga x;` creates `x` holding nil.
+- Shadowing: an inner `karga x` hides the outer `x` until the block ends. The outer `x` is untouched.
+- Undefined name: a runtime error, `Undefined variable 'x'.`, exit 70 in a file. The REPL prints it and the prompt returns.
 
-- Redeclaration in the same scope:
-- Uninitialized variable holds:
-- Shadowing:
-- Undefined name:
+Reasons:
+- Redeclaration is allowed because it is the simplest rule, it matches Lox, and it is documented and tested.
+- Nil is the simplest answer for "no initializer".
+- Undefined names are caught at run time so that recursion works in Lab 5 without a separate resolver pass.
+
+### Paradigm and mutability
+Sakay is imperative: bindings can change. `x = 5;` updates an existing variable. Assignment is an expression and is right-associative, so `a = b = 4;` works. Assignment only updates a variables that already exists, and never creates one, so a misspelled name is an error and not a new variable.
+
+### Scope rule
+Lexical (static) scope. A name is looked up in the current scope first, then in each enclosing scope going outward, following the nesting of the source code. `karga` always creates a binding in the current scope and never looks outward. Assignment always searches outward and never creates anything. Lab 5 will compare this with caller-based lookup.
+
+### Visibility, storage lifetime, and binding time
+- Visibility: a variable is visible from its declaration to the end of its block.
+- Storage lifetime: stack-dynamic. A variable's storage begins when `karga` runs and ends when its block ends. There is one environment per block entry. There are no closures until Lab 5, so nothing outlives its block.
+- Binding time: a name is bound to a storage cell when `karga` runs, at run time. A variable's type is bound by its current value, so it can change: `karga x = 1; x = "a";` is legal.
+- Leaving a block restores the previous scope, even when a runtime error occurs, so the REPL stays usable.
+
+### Output
+`singgit expr;` evaluates the expression and prints its value. In a file, only `singgit` prints: a bare expression statement is evaluated and its value is dropped. In the REPL, a bare expression also prints its value.
 
 ### Control flow and functions
 (Lab 5)
