@@ -1,0 +1,14 @@
+// Example: Jeepney fare calculator
+
+karga baseFare = 13;
+karga additionalFare = 5;
+karga studentDiscount = 2;
+
+karga regularFare = baseFare + additionalFare;
+karga studentFare = regularFare - studentDiscount;
+
+singgit "Regular fare:";
+singgit regularFare;
+
+singgit "Student fare:";
+singgit studentFare;
