@@ -24,6 +24,10 @@ func PrintAst(expr Expr) string {
 		return parenthesize(node.Operator.Lexeme, node.Left, node.Right)
 	case Grouping:
 		return parenthesize("group", node.Expression)
+	case Variable:
+		return node.Name.Lexeme
+	case Assign:
+		return "(= " + node.Name.Lexeme + " " + PrintAst(node.Value) + ")"
 	}
 	return ""
 }
