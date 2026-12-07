@@ -7,9 +7,10 @@ import (
 
 // Parser walks through the tokens from the scanner
 type Parser struct {
-	tokens   []Token
-	current  int  // the next token we have not used yet
-	HadError bool // true if any syntax error was found
+	tokens        []Token
+	current       int  // the next token we have not used yet
+	HadError      bool // true if any syntax error was found
+	functionDepth int  // how many ruta bodies we are inside, so lugar can be checked
 }
 
 // parseError is thrown with panic and caught in the parser,
@@ -195,7 +196,37 @@ func (p *Parser) unary() Expr {
 		right := p.unary()
 		return Unary{Operator: operator, Right: right}
 	}
-	return p.primary()
+	return p.call()
+}
+
+// call is a primary followed by any number of ( arguments ).
+// Calling works on any expression, so f(1)(2) is a call on a call.
+func (p *Parser) call() Expr {
+	expr := p.primary()
+
+	for p.match(LEFT_PAREN) {
+		expr = p.finishCall(expr)
+	}
+
+	return expr
+}
+
+// finishCall reads the arguments and the closing bracket.
+// The opening bracket is already used by the caller.
+func (p *Parser) finishCall(callee Expr) Expr {
+	var arguments []Expr
+
+	if !p.check(RIGHT_PAREN) {
+		for {
+			arguments = append(arguments, p.expression())
+			if !p.match(COMMA) {
+				break
+			}
+		}
+	}
+
+	paren := p.consume(RIGHT_PAREN, "Expect ')' after arguments.")
+	return Call{Callee: callee, Paren: paren, Arguments: arguments}
 }
 
 // primary is the tightest level: values and parentheses
