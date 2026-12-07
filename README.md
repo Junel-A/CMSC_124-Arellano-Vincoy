@@ -416,6 +416,46 @@ Output:
 abc
 ```
 
+### Lab 4: running a program
+
+`examples/fare_rush.sky` calculates a jeepney fare. A rush hour surcharge changes `fare` with an assignment, and a student discount of 4 exists only inside a block, so the normal discount of 2 is back after the block ends. More programs are in `examples/`.
+
+```
+karga baseFare = 13;
+karga extraFare = 5;
+karga discount = 2;
+
+karga fare = baseFare + extraFare;
+singgit "Regular fare:";
+singgit fare;
+
+fare = fare + 2;
+singgit "Rush hour fare:";
+singgit fare;
+
+{
+  karga discount = 4;
+  karga studentFare = fare - discount;
+  singgit "Student fare:";
+  singgit studentFare;
+}
+
+singgit "Normal discount:";
+singgit discount;
+```
+
+Output of `./run examples/fare_rush.sky`:
+```
+Regular fare:
+18
+Rush hour fare:
+20
+Student fare:
+16
+Normal discount:
+2
+```
+
 ## Design rationale
 
 Sakay is built around the jeepney ride, so its keywords follow a trip. `karga` loads a value onto the jeepney, `ruta` is a route that can be taken again and again, and `lugar` is what a passenger says to get off, which is why it returns from a function. We used Hiligaynon words so Ilonggo learners can read code with words they already say every day.
