@@ -1,0 +1,7 @@
+ruta add(a, b) {
+    lugar a + b;
+}
+
+add(5);
+
+// expect runtime error: Expected 2 arguments but got 1.
