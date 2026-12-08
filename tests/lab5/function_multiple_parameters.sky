@@ -1,0 +1,7 @@
+ruta add(a, b) {
+    singgit a + b;
+}
+
+add(5, 3);
+
+// expect: 8
