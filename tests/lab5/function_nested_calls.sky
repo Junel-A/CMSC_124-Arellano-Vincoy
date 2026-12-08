@@ -1,0 +1,11 @@
+ruta double(n) {
+    lugar n * 2;
+}
+
+ruta add(a, b) {
+    lugar a + b;
+}
+
+singgit add(double(2), double(3));
+
+// expect: 10
