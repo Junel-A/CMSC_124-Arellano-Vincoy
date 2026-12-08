@@ -50,6 +50,10 @@ func stringify(v Value) string {
 	case float64:
 		// 'f' means plain decimal notation, and -1 means as few digits as needed
 		return strconv.FormatFloat(x, 'f', -1, 64)
+	case *UserFunction:
+		return "<ruta " + x.declaration.Name.Lexeme + ">"
+	case *NativeFunction:
+		return "<native " + x.name + ">"
 	}
 	return ""
 }
