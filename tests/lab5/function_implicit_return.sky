@@ -1,0 +1,8 @@
+ruta greet() {
+    singgit "Hello!";
+}
+
+singgit greet();
+
+// expect: Hello!
+// expect: bakante
