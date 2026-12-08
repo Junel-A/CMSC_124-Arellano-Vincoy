@@ -1,0 +1,12 @@
+ruta makeGreeter(name) {
+    ruta greet() {
+        singgit name;
+    }
+
+    lugar greet;
+}
+
+karga greetClaire = makeGreeter("Claire");
+greetClaire();
+
+// expect: Claire
