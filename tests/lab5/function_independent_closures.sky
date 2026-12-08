@@ -1,0 +1,21 @@
+ruta makeCounter() {
+    karga count = 0;
+
+    ruta increment() {
+        count = count + 1;
+        lugar count;
+    }
+
+    lugar increment;
+}
+
+karga first = makeCounter();
+karga second = makeCounter();
+
+singgit first();
+singgit second();
+singgit first();
+
+// expect: 1
+// expect: 1
+// expect: 2
