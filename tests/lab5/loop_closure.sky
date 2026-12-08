@@ -1,0 +1,10 @@
+// the loop variable i belongs to the whole biyahe, so it is shared by every repetition.
+// Both functions below keep looking at the same i, which is 2 once the loop is done.
+karga first;
+karga second;
+biyahe (karga i = 0; i < 2; i = i + 1) {
+    ruta show() { singgit i; }
+    kon (i == 0) first = show; kundi second = show;
+}
+first();    // expect: 2
+second();   // expect: 2

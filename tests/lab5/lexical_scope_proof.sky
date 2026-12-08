@@ -1,0 +1,16 @@
+// show is declared where only the global who is in sight.
+// Lexical scope means it uses that who, no matter who calls it.
+// With caller-based lookup, the first line below would print "caller local".
+karga who = "global";
+ruta show() { singgit who; }
+
+ruta caller() {
+    karga who = "caller local";
+    show();
+}
+caller();   // expect: global
+
+{
+    karga who = "block";
+    show();   // expect: global
+}
