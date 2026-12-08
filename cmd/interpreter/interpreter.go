@@ -13,9 +13,10 @@ type Interpreter struct {
 	callDepth int // how many calls are waiting to finish right now
 }
 
-// NewInterpreter makes an interpreter with an empty global scope
 func NewInterpreter() *Interpreter {
-	return &Interpreter{env: NewEnvironment(nil)}
+	globals := NewEnvironment(nil)
+	defineNatives(globals) // oras, tipo and teksto are ready before any user code runs
+	return &Interpreter{env: globals}
 }
 
 // Evaluate works out the value of one expression.
@@ -216,6 +217,11 @@ func (in *Interpreter) Execute(stmt Stmt) error {
 		in.env.Define(s.Name.Lexeme, value)
 	case BlockStmt:
 		return in.executeBlock(s.Statements, NewEnvironment(in.env))
+	case FunStmt:
+		// the function remembers the scope it was declared in, that is its closure.
+		// It is stored by name like a variable, so recursion and passing it around just work.
+		function := &UserFunction{declaration: s, closure: in.env}
+		in.env.Define(s.Name.Lexeme, function)
 	case ReturnStmt:
 		// lugar does not run anything itself. It sends the value up as a signal,
 		// and the call that is waiting for it picks it up.
