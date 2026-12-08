@@ -1,0 +1,4 @@
+karga number = 10;
+number();
+
+// expect runtime error: Can only call functions.
