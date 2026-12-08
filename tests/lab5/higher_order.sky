@@ -1,0 +1,12 @@
+// functions are values: they can be passed in, returned, and called on the spot
+ruta twice(f, x) { lugar f(f(x)); }
+ruta addThree(n) { lugar n + 3; }
+singgit twice(addThree, 10);   // expect: 16
+
+ruta makeAdder(n) {
+    ruta add(x) { lugar x + n; }
+    lugar add;
+}
+karga addFive = makeAdder(5);
+singgit addFive(1);            // expect: 6
+singgit makeAdder(10)(1);      // expect: 11

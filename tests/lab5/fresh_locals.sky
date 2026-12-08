@@ -1,0 +1,17 @@
+// every call gets its own environment, so locals never carry over between calls
+ruta counter() {
+    karga n = 0;
+    n = n + 1;
+    lugar n;
+}
+singgit counter();   // expect: 1
+singgit counter();   // expect: 1
+
+// a parameter is a copy: changing it inside does not change the caller's variable
+ruta bump(n) {
+    n = n + 1;
+    lugar n;
+}
+karga x = 5;
+singgit bump(x);   // expect: 6
+singgit x;         // expect: 5
