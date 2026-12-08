@@ -1,0 +1,12 @@
+// isEven mentions isOdd before isOdd exists, but both exist by the time anything is called
+ruta isEven(n) {
+    kon (n == 0) lugar huo;
+    lugar isOdd(n - 1);
+}
+ruta isOdd(n) {
+    kon (n == 0) lugar indi;
+    lugar isEven(n - 1);
+}
+singgit isEven(10);   // expect: huo
+singgit isOdd(7);     // expect: huo
+singgit isEven(7);    // expect: indi

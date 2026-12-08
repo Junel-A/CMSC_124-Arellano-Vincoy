@@ -1,0 +1,12 @@
+// a function can call itself, because its name lives in the scope it closes over
+ruta fib(n) {
+    kon (n < 2) lugar n;
+    lugar fib(n - 1) + fib(n - 2);
+}
+singgit fib(10);   // expect: 55
+
+ruta fact(n) {
+    kon (n <= 1) lugar 1;
+    lugar n * fact(n - 1);
+}
+singgit fact(5);   // expect: 120
