@@ -19,7 +19,6 @@ Sakay is a dynamically typed scripting language. Its keywords are Hiligaynon wor
 
 | Command | What it does |
 | --- | --- |
-| `./run` | Starts the REPL: evaluates each expression you type and prints its value. The final `;` is optional. A runtime error prints its message and the prompt returns. |
 | `./run --tokenize <file>` | Prints the token stream of a file, one token per line. |
 | `./run --parse <file>` | Prints one parse tree per expression, in prefix form.  |
 | `./run --eval <file>` | Evaluates each expression in a file and prints one result per expression. |
@@ -123,14 +122,20 @@ Token(type=NUMBER, lexeme=4, literal=4, line=1)
 
 ### Context-Free Grammar
 
-The following grammar represents the syntax currently implemented by the Lab 2 parser. It is written in EBNF notation. 
+The following grammar represents the syntax currently implemented by the parser as of Lab 5. It is written in EBNF notation. 
 
 ```
 program                 -> declaration* EOF
-declaration             -> varDecl | statement
+declaration             -> funDecl | varDecl | statement
+funDecl                 -> "ruta" IDENTIFIER "(" parameters? ")" block
+parameters              -> IDENTIFIER ( "," IDENTIFIER )*
 varDecl                 -> "karga" IDENTIFIER ( "=" expression )? ";"
-statement               -> exprStmt | printStmt | block
+statement               -> exprStmt | ifStmt | whileStmt | forStmt | returnStmt | printStmt | block
 exprStmt                -> expression ";"
+ifStmt                  -> "kon" "(" expression ")" statement ( "kundi" statement )?
+whileStmt               -> "libot" "(" expression ")" statement
+forStmt                 -> "biyahe" "(" ( varDecl | exprStmt | ";" ) expression? ";" expression? ")" statement
+returnStmt              -> "lugar" expression? ";"
 printStmt               -> "singgit" expression ";"
 block                   -> "{" declaration* "}"
 
@@ -142,7 +147,9 @@ equality                -> comparison ( ( "!=" | "==") comparison )*
 comparison              -> term ( ( ">" | ">=" | "<" | "<=" ) term )*
 term                    -> factor ( ("-" | "+") factor )*
 factor                  -> unary ( ("/" | "*") unary )*
-unary                   -> ( "!" | "-" ) unary | primary
+unary                   -> ( "!" | "-" ) unary | call
+call                    -> primary ( "(" arguments? ")" )*
+arguments               -> expression ( "," expression )*
 primary                 -> "huo" | "indi" | "bakante" | NUMBER | STRING | IDENTIFIER | "(" expression ")"
 ```
 
@@ -153,7 +160,7 @@ The grammar uses the following notation:
 - Parentheses group grammar elements.
 - Quoted words and symbols represent literal tokens.
 
-A program is a list of declarations. A declaration is either a variable declaration (`karga`) or a statement. A statement is an expression statement, a `singgit` statement, or a block.
+A program is a list of declarations. A declaration is a function declaration (`ruta`), a variable declaration (`karga`), or a statement. A statement is an expression statement, a `kon`, `libot`, `biyahe`, `lugar` or `singgit` statement, or a block.
 
 Where each form is legal:
 - `karga` is a declaration, so it can appear at the top of a file or inside a block.
@@ -161,6 +168,10 @@ Where each form is legal:
 - A block `{ ... }` can appear wherever a statement can, and blocks can nest to any depth.
 - Assignment is an expression, so it can appear inside other expressions: `karga c = (a = 7);` is valid.
 - The target of an assignment must be a variable. `1 + 2 = 3;` is a syntax error (`Invalid assignment target.`, exit 65).
+- `ruta` and `karga` are declarations, so they can appear at the top of a file or inside a block. They cannot be the direct body of a `kon` or `libot` without braces.
+- `lugar` is only legal inside a `ruta` body. Anywhere else it is a syntax error (`Can't return from top-level code.`, exit 65).
+- `biyahe` is not a separate node: the parser rewrites it as a block holding a `libot` (see Control flow and functions).
+- A call is any expression followed by `( arguments )`, so `f(1)(2)` is a call on the result of a call.
 
 In the REPL, the final `;` may be left out.
 
@@ -178,7 +189,8 @@ Operators are evaluated according to their precedence, from lowest to highest:
 | 5 | +,- (binary) | Left |
 | 6 | *,/ | Left |
 | 7 | !,- (unary) | Right |
-| 8 (highest) | Literals, variables and grouping | - |
+| 8 | `f(x)` (call) | Left |
+| 9 (highest) | Literals, variables and grouping | - |
 
 The parser enforces precedence through its recursive-descent parsing functions. Each function delegates to the next higher-precedence level. 
 
@@ -258,11 +270,11 @@ Reasons:
 Sakay is imperative: bindings can change. `x = 5;` updates an existing variable. Assignment is an expression and is right-associative, so `a = b = 4;` works. Assignment only updates a variables that already exists, and never creates one, so a misspelled name is an error and not a new variable.
 
 ### Scope rule
-Lexical (static) scope. A name is looked up in the current scope first, then in each enclosing scope going outward, following the nesting of the source code. `karga` always creates a binding in the current scope and never looks outward. Assignment always searches outward and never creates anything. Lab 5 will compare this with caller-based lookup.
+Lexical (static) scope. A name is looked up in the current scope first, then in each enclosing scope going outward, following the nesting of the source code. `karga` always creates a binding in the current scope and never looks outward. Assignment always searches outward and never creates anything. Functions follow the same rule: a function looks names up starting from where it was declared, not from where it is called. `tests/lab5/lexical_scope_proof.sky` shows the difference.
 
 ### Visibility, storage lifetime, and binding time
 - Visibility: a variable is visible from its declaration to the end of its block.
-- Storage lifetime: stack-dynamic. A variable's storage begins when `karga` runs and ends when its block ends. There is one environment per block entry. There are no closures until Lab 5, so nothing outlives its block.
+- Storage lifetime: stack-dynamic. A variable's storage begins when `karga` runs and ends when its block ends. There is one environment per block entry. A function keeps the environment it was declared in (a closure), so an environment can outlive its block for as long as a function still refers to it.
 - Binding time: a name is bound to a storage cell when `karga` runs, at run time. A variable's type is bound by its current value, so it can change: `karga x = 1; x = "a";` is legal.
 - Leaving a block restores the previous scope, even when a runtime error occurs, so the REPL stays usable.
 
@@ -270,20 +282,36 @@ Lexical (static) scope. A name is looked up in the current scope first, then in 
 `singgit expr;` evaluates the expression and prints its value. In a file, only `singgit` prints: a bare expression statement is evaluated and its value is dropped. In the REPL, a bare expression also prints its value.
 
 ### Control flow and functions
-(Lab 5)
+Conditions use the same truthiness as everywhere else: only `indi` and `bakante` are false, so `0` and `""` count as true.
 
-- Logical operators return:
-- Dangling else binds to:
-- Closure capture of a loop variable:
-- Function with no return statement produces:
-- Arity mismatch:
+- `kon (condition) statement kundi statement` runs one branch. The `kundi` part is optional.
+- `libot (condition) statement` checks the condition before every repetition, so the body can run zero times.
+- `biyahe (start; condition; step) statement` has every part optional. The parser rewrites it as `{ start; libot (condition) { body; step; } }`, so the evaluator has no separate case for it. A missing condition means always true. The `start` lives in its own block, so a `karga` there is gone after the loop.
+- `ruta name(a, b) { ... }` declares a function and binds its name in the current scope, like `karga`. A function is a value: it can be stored, passed in, returned, and called right away, as in `makeAdder(10)(1)`.
+- `lugar value;` leaves the function with that value. `lugar;` leaves with `bakante`.
+- A call works out the callee first, then the arguments from left to right, then checks that the callee is a function and that the argument count matches.
+- Parameters are copies of the argument values. Assigning to a parameter never changes the caller's variable.
+- Each call gets a fresh environment whose parent is the environment where the function was declared, not the caller's. This is what makes the scope lexical.
+- At most 1000 calls can be waiting at once. Past that the run stops with `Stack overflow.` instead of crashing.
+- Functions print as `<ruta name>` and native functions as `<native name>`.
+
+Answers to the open design questions:
+
+- Logical operators return: the operand that decided the result, not always `huo` or `indi`. `bakante ukon "default"` gives `"default"` and `indi kag 1` gives `indi`. The right side is not evaluated when the left side already decides.
+- Dangling else binds to: the nearest `kon`. In `kon (a) kon (b) x; kundi y;` the `kundi` belongs to `kon (b)`.
+- Closure capture of a loop variable: the loop variable belongs to the whole `biyahe`, so every closure made inside the loop shares one variable and sees its final value after the loop (`tests/lab5/loop_closure.sky`).
+- Function with no return statement produces: `bakante`.
+- Arity mismatch: a runtime error `Expected N arguments but got M.` (exit 70), for functions written in Sakay and native functions alike.
+- Calling something that is not a function: a runtime error `Can only call functions.` (exit 70).
 
 ## Native functions
-(Lab 5)
+Natives are written in Go and placed in the global scope before the program starts, so they are called like any other function and their argument count is checked the same way. A program can hide one with its own `karga` or `ruta`.
 
 | Name | Arguments | Returns | Notes |
 | --- | --- | --- | --- |
-| name | count | type | caveats |
+| `oras` | 0 | numero | Seconds since 1970, with a fraction. It changes on every call, so compare values and do not print them |
+| `tipo` | 1 | teksto | The type of the value: `numero`, `teksto`, `boolean`, `bakante` or `ruta` |
+| `teksto` | 1 | teksto | The value as text, in the same form `singgit` prints it |
 
 ## Errors and diagnostics
 Message format (written to stderr, scanning continues so several errors can be reported in one run):
@@ -301,6 +329,12 @@ Message format (written to stderr, scanning continues so several errors can be r
 [line 1] Error at end: Expect '}' after block.
 [line 1] Error at '=': Invalid assignment target.
 [line 1] Runtime error: Undefined variable 'x'.
+[line 1] Error at 'lugar': Can't return from top-level code.
+[line 1] Error at ';': Expect ')' after arguments.
+[line 1] Error at '(': Expect function name.
+[line 2] Runtime error: Can only call functions.
+[line 2] Runtime error: Expected 2 arguments but got 1.
+[line 1] Runtime error: Stack overflow.
 
 ```
 
@@ -360,6 +394,16 @@ Lab 4 tests (`tests/lab4/`, inline mode, no flag):
 - `assign_outer`, `assign_inner`, `assign_expression`: assignment reaches the right scope, and works inside an expression
 - `print_values`, `expression_statement`, `empty_block`: output rules and silent files (`expect nothing`)
 - Errors in `errors/`: `undefined_read`, `undefined_assign`, `scope_ended` (exit 70), and `missing_semicolon_var`, `missing_var_name`, `unclosed_block`, `invalid_target`, `unclosed_group` (exit 65)
+
+Lab 5 tests (`tests/lab5/`, inline mode, no flag):
+- `if_else`, `else_if`, `nested_if`, `dangling_else`, `no_else`: branches, chains, and which `kon` owns a `kundi`
+- `while_loop`, `while_zero`, `for_loop`, `for_empty_clauses`: repetition, including zero repetitions and a `biyahe` with parts left out
+- `short_circuit_and`, `short_circuit_or`, `logical_values`: the right side is skipped, and the deciding operand is returned
+- `function_declaration`, `function_one_parameter`, `function_multiple_parameters`, `function_return`, `function_implicit_return`, `function_bare_return`, `function_nested_calls`, `function_as_value`: declaring, calling, and returning
+- `function_closure`, `function_closure_state`, `function_independent_closures`, `loop_closure`: closures keep their state, each closure has its own copy, and closures made in a loop share the loop variable
+- `recursion`, `mutual_recursion`, `higher_order`, `fresh_locals`, `lexical_scope_proof`, `natives`: recursion, passing functions, locals per call, the scope rule, and native functions
+- Runtime errors (exit 70): `function_wrong_arity`, `function_not_callable`, and in `errors/` `too_few_args`, `too_many_args`, `not_callable`, `native_arity`, `stack_overflow`, `undefined_in_function`, `for_variable_scope`
+- Syntax errors (exit 65): `function_return_outside`, and in `errors/` `top_level_return`, `call_missing_paren`, `unclosed_function`
 
 `tests/lab0/hello.sky` is now a real program that prints `Lab 0 Complete` through `singgit`.
 
@@ -456,6 +500,68 @@ Normal discount:
 2
 ```
 
+### Lab 5: functions and closures
+
+`examples/trip.sky` uses most of Lab 5 in one program: a function for the fare, a recursive total, a closure that counts passengers, a `biyahe` loop over the stops, and the native functions `teksto` and `tipo`.
+
+```
+// A jeepney trip: fares by distance, a student discount,
+// a recursive total, and a counter that remembers who boarded.
+
+// 13 pesos for the first 4 km, then 2 more for each extra km
+ruta fare(km) {
+    kon (km <= 4) lugar 13;
+    lugar 13 + (km - 4) * 2;
+}
+
+// students pay 20 percent less
+ruta studentFare(km) {
+    lugar fare(km) * 0.8;
+}
+
+// adds up the fares of stops 1 up to n, by calling itself
+ruta totalFares(n) {
+    kon (n == 0) lugar 0;
+    lugar fare(n) + totalFares(n - 1);
+}
+
+// each call to makeBoardingCounter gives a counter with its own count
+ruta makeBoardingCounter() {
+    karga boarded = 0;
+    ruta board() {
+        boarded = boarded + 1;
+        lugar boarded;
+    }
+    lugar board;
+}
+
+karga boardPassenger = makeBoardingCounter();
+
+singgit "Trip start";
+biyahe (karga stop = 1; stop <= 6; stop = stop + 1) {
+    karga number = boardPassenger();
+    singgit "Stop " + teksto(stop) + ": fare " + teksto(fare(stop)) + ", passenger " + teksto(number);
+}
+
+singgit "Student fare for 10 km: " + teksto(studentFare(10));
+singgit "Total of the first 5 fares: " + teksto(totalFares(5));
+singgit "Type of fare: " + tipo(fare);
+```
+
+Output of `./run examples/trip.sky`:
+```
+Trip start
+Stop 1: fare 13, passenger 1
+Stop 2: fare 13, passenger 2
+Stop 3: fare 13, passenger 3
+Stop 4: fare 13, passenger 4
+Stop 5: fare 15, passenger 5
+Stop 6: fare 17, passenger 6
+Student fare for 10 km: 20
+Total of the first 5 fares: 67
+Type of fare: ruta
+```
+
 ## Design rationale
 
 Sakay is built around the jeepney ride, so its keywords follow a trip. `karga` loads a value onto the jeepney, `ruta` is a route that can be taken again and again, and `lugar` is what a passenger says to get off, which is why it returns from a function. We used Hiligaynon words so Ilonggo learners can read code with words they already say every day.
@@ -470,6 +576,10 @@ All numbers are floating point so the language has one numeric type. Strings sta
 - Strings cannot span lines and there are no block comments.
 - All numbers are floating point, so there are no integer-only values.
 - Strings print without quotes in `--parse`, so the strings `"huo"` and the keyword `huo` print the same.
+- There is no `break`, `continue` or anonymous function. A function must be declared with `ruta` and a name.
+- A function looks names up when it is called, so a `karga` written later in the same scope is visible to a function declared earlier in that scope.
+- Calls nested more than 1000 deep stop with `Stack overflow.`
+- `--tokenize`, `--parse` and `--eval` still work on expressions only. Statements and functions run through `./run <file>` and the REPL.
 
 ## Changelog
 
@@ -479,3 +589,4 @@ All numbers are floating point so the language has one numeric type. Strings sta
 | Lab 2 | Added expressions: literals, unary, binary, and grouping, with `ukon` and `kag` for or and and. `;` ends an expression. Defined the grammar, precedence, and parse output format. |
 | Lab 3 | Added expression evaluation, runtime values, truthiness, operator semantics, value printing, and runtime error handling. |
 | Lab 4 | Added statements and state: `singgit` output, `karga` variables, assignment (right-associative, an expression), and `{ }` blocks with lexical scope. Plain `./run <file>` now runs programs. Undefined variables are runtime errors (exit 70). |
+| Lab 5 | Added control flow and functions: `kon`/`kundi`, `libot`, `biyahe` (rewritten into `libot` by the parser), `ruta` declarations, `lugar`, calls on any expression, closures that keep the scope they were declared in, three native functions (`oras`, `tipo`, `teksto`), arity checks, and a call depth limit of 1000. |
