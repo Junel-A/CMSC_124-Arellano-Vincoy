@@ -1,3 +1,2 @@
-lugar 10;
-
-// expect syntax error
+// lugar is only allowed inside a ruta
+lugar 10; // expect error: Can't return from top-level code.

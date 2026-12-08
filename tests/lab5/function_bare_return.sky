@@ -5,4 +5,4 @@ ruta stop() {
 
 stop();
 
-// expect: no output
+// expect nothing
