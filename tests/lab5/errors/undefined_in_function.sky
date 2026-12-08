@@ -1,0 +1,4 @@
+// the body runs only when called, so the error appears at the call
+ruta show() { singgit missing; }
+singgit "defined";   // expect: defined
+show();              // expect runtime error: Undefined variable 'missing'.

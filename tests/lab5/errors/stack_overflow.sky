@@ -1,0 +1,3 @@
+// endless recursion must stop with a clean error, not crash the program
+ruta forever() { forever(); }
+forever(); // expect runtime error: Stack overflow.
