@@ -1,0 +1,8 @@
+ruta stop() {
+    lugar;
+    singgit "This should not print.";
+}
+
+stop();
+
+// expect: no output
