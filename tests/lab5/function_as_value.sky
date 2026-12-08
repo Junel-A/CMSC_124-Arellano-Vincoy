@@ -1,0 +1,8 @@
+ruta greet() {
+    singgit "Hello!";
+}
+
+karga sayHello = greet;
+sayHello();
+
+// expect: Hello!
