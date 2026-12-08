@@ -1,0 +1,41 @@
+// A jeepney trip: fares by distance, a student discount,
+// a recursive total, and a counter that remembers who boarded.
+
+// 13 pesos for the first 4 km, then 2 more for each extra km
+ruta fare(km) {
+    kon (km <= 4) lugar 13;
+    lugar 13 + (km - 4) * 2;
+}
+
+// students pay 20 percent less
+ruta studentFare(km) {
+    lugar fare(km) * 0.8;
+}
+
+// adds up the fares of stops 1 up to n, by calling itself
+ruta totalFares(n) {
+    kon (n == 0) lugar 0;
+    lugar fare(n) + totalFares(n - 1);
+}
+
+// each call to makeBoardingCounter gives a counter with its own count
+ruta makeBoardingCounter() {
+    karga boarded = 0;
+    ruta board() {
+        boarded = boarded + 1;
+        lugar boarded;
+    }
+    lugar board;
+}
+
+karga boardPassenger = makeBoardingCounter();
+
+singgit "Trip start";
+biyahe (karga stop = 1; stop <= 6; stop = stop + 1) {
+    karga number = boardPassenger();
+    singgit "Stop " + teksto(stop) + ": fare " + teksto(fare(stop)) + ", passenger " + teksto(number);
+}
+
+singgit "Student fare for 10 km: " + teksto(studentFare(10));
+singgit "Total of the first 5 fares: " + teksto(totalFares(5));
+singgit "Type of fare: " + tipo(fare);
