@@ -1,0 +1,7 @@
+ruta add(a, b) {
+    lugar a + b;
+}
+
+singgit add(5, 3);
+
+// expect: 8
