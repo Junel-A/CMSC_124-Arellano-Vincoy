@@ -1,0 +1,7 @@
+ruta greet(name) {
+    singgit name;
+}
+
+greet("Claire");
+
+// expect: Claire
