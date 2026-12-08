@@ -28,6 +28,9 @@ func PrintAst(expr Expr) string {
 		return node.Name.Lexeme
 	case Assign:
 		return "(= " + node.Name.Lexeme + " " + PrintAst(node.Value) + ")"
+	case Call:
+		children := append([]Expr{node.Callee}, node.Arguments...) // put the function being called first, followed by its arguments
+		return parenthesize("call", children...)                   // print the call using the "call" label
 	}
 	return ""
 }
