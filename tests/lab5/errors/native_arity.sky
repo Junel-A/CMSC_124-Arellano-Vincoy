@@ -1,0 +1,2 @@
+// natives are checked for arity exactly like functions written in Sakay
+tipo(); // expect runtime error: Expected 1 arguments but got 0.

@@ -1,0 +1,9 @@
+// tipo and teksto are written in Go, but are called like any function
+singgit tipo(1);          // expect: numero
+singgit tipo("x");        // expect: teksto
+singgit tipo(huo);        // expect: boolean
+singgit tipo(bakante);    // expect: bakante
+singgit tipo(tipo);       // expect: ruta
+singgit teksto(12) + "!"; // expect: 12!
+singgit teksto(huo);      // expect: huo
+singgit oras() > 0;       // expect: huo
